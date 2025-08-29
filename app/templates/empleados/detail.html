@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h3>Información del Empleado</h3>
+            </div>
+            <div class="card-footer bg-white border-0">
+                <a href="{{ url_for('empleados.list_empleados') }}" class="btn btn-secondary">Regresar</a>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-4 fw-bold">Nombre:</div>
+                    <div class="col-md-8">{{ empleado.nombre }} {{ empleado.apellido_paterno }} {{ empleado.apellido_materno }}</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4 fw-bold">Teléfono:</div>
+                    <div class="col-md-8">{{ empleado.telefono }}</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4 fw-bold">Sexo:</div>
+                    <div class="col-md-8">
+                        {% if empleado.sexo == 'M' %}Masculino{% elif empleado.sexo == 'F' %}Femenino{% else %}No especificado{% endif %}
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4 fw-bold">Fecha Nacimiento:</div>
+                    <div class="col-md-8">{{ empleado.fecha_nacimiento.strftime('%d/%m/%Y') }} ({{ empleado.edad() }} años)</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4 fw-bold">Fecha Ingreso:</div>
+                    <div class="col-md-8">{{ empleado.fecha_ingreso.strftime('%d/%m/%Y') }} ({{ empleado.dias_trabajando() }} días)</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4 fw-bold">Puesto:</div>
+                    <div class="col-md-8">{{ empleado.puesto }}</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4 fw-bold">Estatus:</div>
+                    <div class="col-md-8">
+                        <span class="badge bg-{% if empleado.estatus == 'Activo' %}success{% else %}danger{% endif %}">
+                            {{ empleado.estatus }}
+                        </span>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4 fw-bold">Supervisor:</div>
+                    <div class="col-md-8">
+                        {% if empleado.supervisor %}
+                        {{ empleado.supervisor.nombre }} {{ empleado.supervisor.apellido_paterno }}
+                        {% else %}
+                        No asignado
+                        {% endif %}
+                    </div>
+                </div>
+                {% if empleado.es_supervisor %}
+                <div class="row mb-3">
+                    <div class="col-md-4 fw-bold">Vehículo Asignado:</div>
+                    <div class="col-md-8">
+                        {% if empleado.vehiculo %}
+                        {{ empleado.vehiculo.marca }} {{ empleado.vehiculo.modelo }} ({{ empleado.vehiculo.placas }})
+                        {% else %}
+                        No asignado
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h3>Asignaciones Recientes</h3>
+            </div>
+            <div class="card-body">
+                {% if empleado.asignaciones.count() > 0 %}
+                <ul class="list-group">
+                    {% for asignacion in empleado.asignaciones.order_by(Asignacion.fecha.desc()).limit(5).all() %}
+                    <li class="list-group-item">
+                        <strong>{{ asignacion.fecha.strftime('%d/%m/%Y') }}</strong><br>
+                        {{ asignacion.empresa.nombre }}<br>
+                        <small>{{ asignacion.detalles }}</small>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p>No hay asignaciones registradas.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

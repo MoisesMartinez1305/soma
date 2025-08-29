@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="card shadow-sm">
+    <div class="card-header bg-warning text-dark">
+      <h4 class="mb-0">🎂 Cumpleaños de empleados</h4>
+    </div>
+    <div class="card-body p-2">
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Empleado</th>
+              <th>Fecha</th>
+              <th>Puesto</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for emp in empleados_cumple %}
+            <tr {% if emp.fecha_nacimiento.month == hoy.month and emp.fecha_nacimiento.day == hoy.day %}class="table-danger fw-bold"{% endif %}>
+              <td>{{ emp.nombre }} {{ emp.apellido_paterno }} {{ emp.apellido_materno }}</td>
+              <td>
+                {% set dias_semana = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'] %}
+                {% set fecha_cumple = emp.fecha_nacimiento.replace(year=hoy.year) %}
+                {% if fecha_cumple < hoy %}
+                  {% set fecha_cumple = emp.fecha_nacimiento.replace(year=hoy.year + 1) %}
+                {% endif %}
+                {{ dias_semana[fecha_cumple.weekday()] }} {{ fecha_cumple.strftime('%d/%m/%Y') }}
+              </td>
+              <td>{{ emp.puesto }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
