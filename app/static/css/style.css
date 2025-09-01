@@ -9,7 +9,7 @@ body {
 }
 
 .card .btn {
-    background-color: orange;
+    background-color: rgb(255, 136, 0);
     border-color: orange;
     color: #00274e;
 }
@@ -18,7 +18,7 @@ body {
     background-color: #ffffff;
     border-bottom: 1px solid rgba(0, 0, 0, 0.125);
     color: #00274e;
-    border-color: orange;
+    border-color: rgb(255, 136, 0);
     border-width: 6px;
 }
 .card-body {

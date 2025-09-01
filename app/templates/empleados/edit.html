@@ -152,9 +152,12 @@
 </div>
                     
                     
+                    <link rel="stylesheet" href="{{ url_for('static', filename='css/empleados.css') }}">
                     <div class="d-grid gap-2 d-md-flex justify-content-md-end">
-                        <a href="{{ url_for('empleados.list_empleados') }}" class="btn btn-secondary me-md-2">Cancelar</a>
-                        <button type="submit" class="btn btn-primary" id="submitBtn">Actualizar</button>
+                        <a href="{{ url_for('empleados.list_empleados') }}" class="btn btn-cancel-red">
+                            <i class="bi bi-x-lg"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-navy me-2" id="submitBtn">Actualizar</button>
                     </div>
                 </form>
             </div>

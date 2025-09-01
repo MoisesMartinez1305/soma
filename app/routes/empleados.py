@@ -1,3 +1,4 @@
+
 from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify
 from flask_login import login_required, current_user
 from app import db
@@ -6,6 +7,18 @@ from app.forms import EmpleadoEditForm
 from app.utils.curp_utils import consultar_curp
 
 bp = Blueprint('empleados', __name__)
+
+@bp.route('/delete/<int:id>', methods=['POST'])
+@login_required
+def delete_empleado(id):
+    if not current_user.es_administrador:
+        flash('No tienes permisos para realizar esta acción', 'danger')
+        return redirect(url_for('empleados.list_empleados'))
+    empleado = Empleado.query.get_or_404(id)
+    db.session.delete(empleado)
+    db.session.commit()
+    flash('Empleado eliminado exitosamente', 'success')
+    return redirect(url_for('empleados.list_empleados'))
 
 @bp.route('/')
 @login_required

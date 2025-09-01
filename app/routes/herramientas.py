@@ -65,3 +65,16 @@ def edit_herramienta(id):
         form.responsable_id.data = 0
     
     return render_template('herramientas/edit.html', title='Editar Herramienta', form=form, herramienta=herramienta)
+
+# Ruta para eliminar herramienta
+@bp.route('/delete/<int:id>', methods=['POST', 'GET'])
+@login_required
+def delete_herramienta(id):
+    if not current_user.es_administrador:
+        flash('No tienes permisos para acceder a esta página', 'danger')
+        return redirect(url_for('main.index'))
+    herramienta = Herramienta.query.get_or_404(id)
+    db.session.delete(herramienta)
+    db.session.commit()
+    flash('Herramienta eliminada exitosamente', 'success')
+    return redirect(url_for('herramientas.list_herramientas'))

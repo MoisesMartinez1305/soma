@@ -70,3 +70,16 @@ def edit_vehiculo(id):
         form.asignado_id.data = 0
     
     return render_template('vehiculos/edit.html', title='Editar Vehículo', form=form, vehiculo=vehiculo)
+
+# Ruta para eliminar vehículo
+@bp.route('/delete/<int:id>', methods=['POST', 'GET'])
+@login_required
+def delete_vehiculo(id):
+    if not current_user.es_administrador:
+        flash('No tienes permisos para acceder a esta página', 'danger')
+        return redirect(url_for('main.index'))
+    vehiculo = Vehiculo.query.get_or_404(id)
+    db.session.delete(vehiculo)
+    db.session.commit()
+    flash('Vehículo eliminado exitosamente', 'success')
+    return redirect(url_for('vehiculos.list_vehiculos'))

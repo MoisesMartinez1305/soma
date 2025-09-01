@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/herramientas.css') }}">
+{% endblock %}
 {% block content %}
 <h2>Inventario de Herramientas</h2>
 
@@ -10,15 +13,16 @@
 </div>
 
 <div class="table-responsive">
-    <table class="table table-striped table-hover">
+    <table class="table table-herramientas table-hover">
         <thead>
             <tr>
-                <th>Nombre</th>
-                <th>Categoría</th>
-                <th>Cantidad</th>
-                <th>Estatus</th>
-                <th>Responsable</th>
-                <th>Acciones</th>
+                <th><i class="bi bi-tools"></i> Nombre</th>
+                <th><i class="bi bi-tags"></i> Categoría</th>
+                <th><i class="bi bi-123"></i> Cantidad</th>
+                <th><i class="bi bi-check2-circle"></i> Estatus</th>
+                <th><i class="bi bi-person"></i> Responsable</th>
+                <th><i class="bi bi-card-text"></i> Descripción</th>
+                <th><i class="bi bi-gear"></i> Acciones</th>
             </tr>
         </thead>
         <tbody>
@@ -39,11 +43,12 @@
                     Bodega
                     {% endif %}
                 </td>
+                <td>{{ herramienta.descripcion }}</td>
                 <td>
-                    <a href="#" class="btn btn-sm btn-info">Ver</a>
+                   
                     {% if current_user.es_administrador %}
-                    <a href="#" class="btn btn-sm btn-warning">Editar</a>
-                    <a href="#" class="btn btn-sm btn-danger">Eliminar</a>
+                    <a href="{{ url_for('herramientas.edit_herramienta', id=herramienta.id) }}" class="btn btn-sm btn-warning">Editar</a>
+                    <a href="{{ url_for('herramientas.delete_herramienta', id=herramienta.id) }}" class="btn btn-sm btn-danger">Eliminar</a>
                     {% endif %}
                 </td>
             </tr>

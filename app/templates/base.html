@@ -6,65 +6,147 @@
     <title>{% block title %}Servicios Industriales SOMA{% endblock %}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block styles %}{% endblock %}
+
+    <style>
+        /* Estilo elegante para navbar */
+        .navbar {
+            background: linear-gradient(90deg, #003366);
+            box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+        }
+        .navbar .nav-link {
+            color: #f8f9fa !important;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease-in-out;
+        }
+        .navbar .nav-link:hover {
+            color: #ff8800ff !important;
+            transform: translateY(-2px);
+        }
+        .navbar-brand {
+            color: #ffffff !important;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        
+        .dropdown-menu {
+            border-radius: 10px;
+            overflow: hidden;
+        }
+    </style>
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg navbar-dark" style="background-color: #a5a6b4ff;">
+    <nav class="navbar navbar-expand-lg navbar-dark">
         <div class="container">
-            <a class="navbar-brand d-flex align-items-center" href="{{ url_for('main.index') }}" style="color: #003366; font-weight: bold;">
-                <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo" width="32" height="32" class="me-2">
+            <a class="navbar-brand d-flex align-items-center" href="{{ url_for('main.index') }}">
+                <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo" width="auto" height="52" class="me-2 neon-logo">
                 Servicios Industriales SOMA
             </a>
+            <style>
+                .neon-logo {
+                    filter: drop-shadow(0 0 3px #001381ff) drop-shadow(0 0 4px #55c1ffff);
+                }
+            </style>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
+
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav me-auto">
                     {% if current_user.is_authenticated %}
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('main.index') }}">Inicio</a>
+                        <a class="nav-link" href="{{ url_for('main.index') }}">
+                            <i class="bi bi-house-door-fill"></i> Inicio
+                        </a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('empleados.list_empleados') }}">Empleados</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('asignaciones.list_asignaciones') }}">Asignaciones</a>
-                    </li>
-                    
                     {% if current_user.es_administrador %}
-                
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('empresas.list_empresas') }}">Empresas</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('herramientas.list_herramientas') }}">Herramientas</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('vehiculos.list_vehiculos') }}">Vehículos</a>
-                    </li>
-                    {% endif %}
-                    {% endif %}
-                </ul>
-                <ul class="navbar-nav">
-                    {% if current_user.is_authenticated %}
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('ubicaciones.registrar_ubicacion') }}">Registrar Ubicación</a>
-                    </li>
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
-                            {{ current_user.nombre }}
+                        <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="adminDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-gear-fill"></i> Administrar
                         </a>
                         <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="{{ url_for('empleados.detail_empleado', id=current_user.id) }}">Mi Perfil</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('main.cumpleanos') }}">Cumpleaños</a></li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}">Cerrar Sesión</a></li>
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('empleados.list_empleados') }}">
+                                    <i class="bi bi-people-fill"></i> Empleados
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('asignaciones.list_asignaciones') }}">
+                                    <i class="bi bi-list-check"></i> Asignaciones
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('empresas.list_empresas') }}">
+                                    <i class="bi bi-building"></i> Empresas
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('herramientas.list_herramientas') }}">
+                                    <i class="bi bi-tools"></i> Herramientas
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('vehiculos.list_vehiculos') }}">
+                                    <i class="bi bi-truck"></i> Vehículos
+                                </a>
+                            </li>
                         </ul>
                     </li>
                     {% else %}
                     <li class="nav-item">
-                        <a class="nav-link btn btn-primary" href="{{ url_for('auth.login') }}" style="color: #fff; font-weight: bold; background-color: #003366; border-color: #003366;">
-                            Iniciar Sesión
+                        <a class="nav-link" href="{{ url_for('empleados.list_empleados') }}">
+                            <i class="bi bi-people-fill"></i> Empleados
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('asignaciones.list_asignaciones') }}">
+                            <i class="bi bi-list-check"></i> Asignaciones
+                        </a>
+                    </li>
+                    {% endif %}
+                
+                    {% endif %}
+                </ul>
+
+                <ul class="navbar-nav">
+                    {% if current_user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('ubicaciones.registrar_ubicacion') }}">
+                            <i class="bi bi-geo-alt-fill"></i> Registrar Ubicación
+                        </a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle me-1"></i> {{ current_user.nombre }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('empleados.detail_empleado', id=current_user.id) }}">
+                                    <i class="bi bi-person-badge"></i> Mi Perfil
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('main.cumpleanos') }}">
+                                    <i class="bi bi-gift-fill"></i> Cumpleaños
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('auth.logout') }}">
+                                    <i class="bi bi-box-arrow-right"></i> Cerrar Sesión
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link btn fw-bold px-3" href="{{ url_for('auth.login') }}" style="background-color: #ff8800; color: #fff;">
+                            <i class="bi bi-box-arrow-in-right"></i> Iniciar Sesión
                         </a>
                     </li>
                     {% endif %}

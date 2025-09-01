@@ -69,8 +69,13 @@
                         </div>
                     </div>
                     
-                    <div class="d-grid">
-                        {{ form.submit(class="btn btn-primary") }}
+                    <link rel="stylesheet" href="{{ url_for('static', filename='css/vehiculos.css') }}">
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                         <a href="{{ url_for('vehiculos.list_vehiculos') }}" class="btn btn-cancel-red">
+                            <i class="bi bi-x-lg"></i> Cancelar
+                        </a>
+                        {{ form.submit(class="btn btn-navy me-2") }}
+                       
                     </div>
                 </form>
             </div>
