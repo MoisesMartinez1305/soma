@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+{% block title %}Ubicaciones{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  .mini-map {
+    width: 320px;
+    height: 220px;
+    border-radius: 10px;
+    margin-bottom: 0.5rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">Ubicaciones de {{ current_user.es_administrador and 'todos los empleados' or 'mi historial' }}</h2>
+
+<form method="get" class="mb-4 d-flex align-items-center gap-2">
+  <label for="fecha" class="form-label mb-0">Ver registros del día:</label>
+  <input type="date" id="fecha" name="fecha" class="form-control" value="{{ fecha.strftime('%Y-%m-%d') }}" style="max-width: 200px;">
+  <button type="submit" class="btn btn-primary">Filtrar</button>
+  <a href="{{ url_for('ubicaciones.list_ubicaciones') }}" class="btn btn-secondary">Borrar filtro</a>
+</form>
+
+{% if current_user.es_administrador %}
+<form method="post" action="{{ url_for('ubicaciones.borrar_todas_ubicaciones') }}" onsubmit="return confirm('¿Estás seguro de borrar TODAS las ubicaciones? Esta acción no se puede deshacer.');" class="mb-3">
+  <button type="submit" class="btn btn-danger">Borrar todas las ubicaciones</button>
+</form>
+{% endif %}
+
+<div class="mb-3 d-flex gap-2">
+  <button id="btn-entradas" class="btn btn-outline-primary active" type="button">Entradas</button>
+  <button id="btn-salidas" class="btn btn-outline-primary" type="button">Salidas</button>
+</div>
+<div id="tabla-entradas">
+  <h4 class="mb-2">Entradas</h4>
+  <div class="table-responsive">
+    <table class="table table-bordered table-hover align-middle">
+      <thead class="table-dark">
+        <tr>
+          {% if current_user.es_administrador %}<th>Empleado</th>{% endif %}
+          <th>Fecha y Hora</th>
+          <th>Ubicación</th>
+          <th>Mapa</th>
+        </tr>
+      </thead>
+      <tbody>
+  {% for ubicacion in entradas|reverse %}
+        <tr>
+          {% if current_user.es_administrador %}
+          <td>{{ ubicacion.ubicacion_empleado.nombre }} {{ ubicacion.ubicacion_empleado.apellido_paterno }}</td>
+          {% endif %}
+          <td>{{ ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'][ubicacion.fecha_hora.weekday()] }} {{ ubicacion.fecha_hora.strftime('%d/%m/%Y %H:%M') }}</td>
+          <td>Lat: {{ ubicacion.latitud }}, Lng: {{ ubicacion.longitud }}</td>
+          <td><div id="mapentrada{{ loop.index }}" class="mini-map"></div></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center">Sin registros</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<div id="tabla-salidas" style="display:none;">
+  <h4 class="mb-2">Salidas</h4>
+  <div class="table-responsive">
+    <table class="table table-bordered table-hover align-middle">
+      <thead class="table-dark">
+        <tr>
+          {% if current_user.es_administrador %}<th>Empleado</th>{% endif %}
+          <th>Fecha y Hora</th>
+          <th>Ubicación</th>
+          <th>Mapa</th>
+        </tr>
+      </thead>
+      <tbody>
+  {% for ubicacion in salidas|reverse %}
+        <tr>
+          {% if current_user.es_administrador %}
+          <td>{{ ubicacion.ubicacion_empleado.nombre }} {{ ubicacion.ubicacion_empleado.apellido_paterno }}</td>
+          {% endif %}
+          <td>{{ ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'][ubicacion.fecha_hora.weekday()] }} {{ ubicacion.fecha_hora.strftime('%d/%m/%Y %H:%M') }}</td>
+          <td>Lat: {{ ubicacion.latitud }}, Lng: {{ ubicacion.longitud }}</td>
+          <td><div id="mapsalida{{ loop.index }}" class="mini-map"></div></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center">Sin registros</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    // Botones para alternar tablas
+    const btnEntradas = document.getElementById('btn-entradas');
+    const btnSalidas = document.getElementById('btn-salidas');
+    const tablaEntradas = document.getElementById('tabla-entradas');
+    const tablaSalidas = document.getElementById('tabla-salidas');
+    btnEntradas.addEventListener('click', function() {
+      btnEntradas.classList.add('active');
+      btnSalidas.classList.remove('active');
+      tablaEntradas.style.display = '';
+      tablaSalidas.style.display = 'none';
+    });
+    btnSalidas.addEventListener('click', function() {
+      btnSalidas.classList.add('active');
+      btnEntradas.classList.remove('active');
+      tablaSalidas.style.display = '';
+      tablaEntradas.style.display = 'none';
+    });
+    // Entradas
+    {% for ubicacion in entradas %}
+      var mapentrada{{ loop.index }} = L.map('mapentrada{{ loop.index }}', {
+        center: [{{ ubicacion.latitud }}, {{ ubicacion.longitud }}],
+        zoom: 17,
+        minZoom: 2,
+        maxZoom: 19,
+        zoomControl: true,
+        attributionControl: false
+      });
+      L.tileLayer('https://cartodb-basemaps-{s}.global.ssl.fastly.net/light_all/{z}/{x}/{y}.png', {
+        minZoom: 2,
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+      }).addTo(mapentrada{{ loop.index }});
+      var marker = L.marker([{{ ubicacion.latitud }}, {{ ubicacion.longitud }}]).addTo(mapentrada{{ loop.index }});
+      marker.bindPopup(`
+        <b>{% if current_user.es_administrador %}{{ ubicacion.ubicacion_empleado.nombre }} {{ ubicacion.ubicacion_empleado.apellido_paterno }}<br>{% endif %}
+        Entrada<br>
+  {{ ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'][ubicacion.fecha_hora.weekday()] }} {{ ubicacion.fecha_hora.strftime('%d/%m/%Y %H:%M') }}<br>
+        Lat: {{ ubicacion.latitud }}<br>
+        Lng: {{ ubicacion.longitud }}
+        `);
+    {% endfor %}
+    // Salidas
+    {% for ubicacion in salidas %}
+      var mapsalida{{ loop.index }} = L.map('mapsalida{{ loop.index }}', {
+        center: [{{ ubicacion.latitud }}, {{ ubicacion.longitud }}],
+        zoom: 17,
+        minZoom: 2,
+        maxZoom: 19,
+        zoomControl: true,
+        attributionControl: false
+      });
+      L.tileLayer('https://cartodb-basemaps-{s}.global.ssl.fastly.net/light_all/{z}/{x}/{y}.png', {
+        minZoom: 2,
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+      }).addTo(mapsalida{{ loop.index }});
+      var marker = L.marker([{{ ubicacion.latitud }}, {{ ubicacion.longitud }}]).addTo(mapsalida{{ loop.index }});
+      marker.bindPopup(`
+        <b>{% if current_user.es_administrador %}{{ ubicacion.ubicacion_empleado.nombre }} {{ ubicacion.ubicacion_empleado.apellido_paterno }}<br>{% endif %}
+        Salida<br>
+  {{ ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'][ubicacion.fecha_hora.weekday()] }} {{ ubicacion.fecha_hora.strftime('%d/%m/%Y %H:%M') }}<br>
+        Lat: {{ ubicacion.latitud }}<br>
+        Lng: {{ ubicacion.longitud }}
+        `);
+    {% endfor %}
+  });
+</script>
+{% endblock %}

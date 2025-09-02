@@ -35,11 +35,26 @@ def exportar_asignaciones_pdf():
 def cumpleanos():
     hoy = date.today()
     empleados_todos = Empleado.query.all()
-    empleados_ordenados_cumple = sorted(
-        empleados_todos,
-        key=lambda e: ((date(hoy.year, e.fecha_nacimiento.month, e.fecha_nacimiento.day) - hoy).days if date(hoy.year, e.fecha_nacimiento.month, e.fecha_nacimiento.day) >= hoy else (date(hoy.year + 1, e.fecha_nacimiento.month, e.fecha_nacimiento.day) - hoy).days)
-    )
-    return render_template('cumpleanos.html', empleados_cumple=empleados_ordenados_cumple, hoy=hoy)
+    # Calcular días faltantes para cada empleado
+    empleados_con_dias = []
+    for e in empleados_todos:
+        cumple_este_año = date(hoy.year, e.fecha_nacimiento.month, e.fecha_nacimiento.day)
+        if cumple_este_año < hoy:
+            cumple_este_año = date(hoy.year + 1, e.fecha_nacimiento.month, e.fecha_nacimiento.day)
+        dias_faltantes = (cumple_este_año - hoy).days
+        empleados_con_dias.append({
+            'empleado': e,
+            'dias_faltantes': dias_faltantes,
+            'fecha_cumple': cumple_este_año
+        })
+
+    orden = request.args.get('orden', 'proximo')
+    if orden == 'ultimo':
+        empleados_ordenados = sorted(empleados_con_dias, key=lambda x: x['dias_faltantes'], reverse=True)
+    else:
+        empleados_ordenados = sorted(empleados_con_dias, key=lambda x: x['dias_faltantes'])
+
+    return render_template('cumpleanos.html', empleados_cumple=empleados_ordenados, hoy=hoy)
 
 
 

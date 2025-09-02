@@ -1,5 +1,10 @@
 {% extends "base.html" %}
 
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/asignaciones.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/cumpleanos.css') }}">
+{% endblock %}
 {% block content %}
 
 
@@ -12,27 +17,27 @@
             </a>
         </div>
         {% if asignaciones_hoy %}
-        <div class="table-responsive">
-            <table class="table table-striped">
-                <thead>
-                    <tr>
-                        <th>Empleado</th>
-                        <th>Empresa</th>
-                        <th>Supervisor</th>
-                        <th>Detalles</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for asignacion in asignaciones_hoy %}
-                    <tr>
-                        <td>{{ asignacion.empleado.nombre }} {{ asignacion.empleado.apellido_paterno }}</td>
-                        <td>{{ asignacion.empresa.nombre }}</td>
-                        <td>{{ asignacion.supervisor.nombre }} {{ asignacion.supervisor.apellido_paterno }}</td>
-                        <td>{{ asignacion.detalles }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+            <div class="table-responsive">
+                <table class="table table-asignaciones table-hover">
+                    <thead>
+                        <tr>
+                            <th><i class="bi bi-person"></i> Empleado</th>
+                            <th><i class="bi bi-building"></i> Empresa</th>
+                            <th><i class="bi bi-person-badge"></i> Supervisor</th>
+                            <th><i class="bi bi-card-text"></i> Detalles</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for asignacion in asignaciones_hoy %}
+                        <tr>
+                            <td>{{ asignacion.empleado.nombre }} {{ asignacion.empleado.apellido_paterno }}</td>
+                            <td>{{ asignacion.empresa.nombre }}</td>
+                            <td>{{ asignacion.supervisor.nombre }} {{ asignacion.supervisor.apellido_paterno }}</td>
+                            <td>{{ asignacion.detalles }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
         </div>
         
         {% else %}
@@ -40,47 +45,6 @@
         {% endif %}
     </div>
     
-    <div class="col-md-4">
-    <div class="card">
-        <div class="card-header bg-primary text-white">
-            <h4 class="mb-0">🎉 Próximos Cumpleaños</h4>
-        </div>
-        <div class="card-body">
-            {% if cumpleaños_proximos %}
-            <div class="list-group">
-                {% for item in cumpleaños_proximos %}
-                <div class="list-group-item">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="mb-1">{{ item.empleado.nombre }} {{ item.empleado.apellido_paterno }}</h6>
-                            <p class="mb-1 small">
-                                <strong>Fecha:</strong> {{ item.empleado.fecha_nacimiento.strftime('%d/%m') }}<br>
-                                <strong>Días faltantes:</strong> {{ item.dias_faltantes }} días<br>
-                                <strong>Puesto:</strong> {{ item.empleado.puesto }}
-                            </p>
-                        </div>
-                        <span class="badge bg-{% if item.dias_faltantes == 0 %}danger{% elif item.dias_faltantes <= 7 %}warning{% else %}success{% endif %}">
-                            {% if item.dias_faltantes == 0 %}
-                            ¡Hoy!
-                            {% else %}
-                            {{ item.dias_faltantes }}d
-                            {% endif %}
-                        </span>
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
-            {% else %}
-            <div class="text-center text-muted py-3">
-                <i class="bi bi-gift" style="font-size: 2rem;"></i>
-                <p class="mt-2">No hay cumpleaños en los próximos 30 días</p>
-            </div>
-            {% endif %}
-        </div>
-        <div class="card-footer bg-white border-0 text-end">
-            <a href="{{ url_for('main.cumpleanos') }}" class="btn btn-outline-primary btn-sm">Ver todos los cumpleaños</a>
-        </div>
-    </div>
-</div>
+    <!-- Tarjeta de cumpleaños próximos eliminada del inicio -->
 </div>
 {% endblock %}
