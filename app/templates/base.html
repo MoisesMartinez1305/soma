@@ -95,7 +95,20 @@
                                     <i class="bi bi-truck"></i> Vehículos
                                 </a>
                             </li>
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('ubicaciones.list_ubicaciones') }}">
+                                    <i class="bi bi-geo-alt-fill"></i> Ubicaciones
+                                </a>
+                            </li>
                         </ul>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link position-relative" href="{{ url_for('main.cumpleanos') }}">
+                            <i class="bi bi-gift-fill"></i> Cumpleaños
+                            {% if cumpleaños_proximos and cumpleaños_proximos|length > 0 %}
+                            <span class="badge rounded-pill bg-danger position-absolute top-0 start-100 translate-middle" style="font-size:0.85em;">{{ cumpleaños_proximos|length }}</span>
+                            {% endif %}
+                        </a>
                     </li>
                     {% else %}
                     <li class="nav-item">
@@ -108,6 +121,11 @@
                             <i class="bi bi-list-check"></i> Asignaciones
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('ubicaciones.list_ubicaciones') }}">
+                            <i class="bi bi-geo-alt-fill"></i> Ubicaciones
+                        </a>
+                    </li>
                     {% endif %}
                 
                     {% endif %}
@@ -115,11 +133,7 @@
 
                 <ul class="navbar-nav">
                     {% if current_user.is_authenticated %}
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('ubicaciones.registrar_ubicacion') }}">
-                            <i class="bi bi-geo-alt-fill"></i> Registrar Ubicación
-                        </a>
-                    </li>
+                    
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
                             <i class="bi bi-person-circle me-1"></i> {{ current_user.nombre }}

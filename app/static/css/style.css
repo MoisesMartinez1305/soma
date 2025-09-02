@@ -52,6 +52,27 @@ body {
     transition: all 0.3s ease;
 }
 
+/* Botón entrada: azul marino */
+.btn-entrada {
+    background-color: #00274e !important;
+    border-color: #00274e !important;
+    color: #fff !important;
+}
+
+/* Botón salida: naranja */
+.btn-salida {
+    background-color: #ff8800 !important;
+    border-color: #ff9800 !important;
+    color: #fff !important;
+}
+
+/* Botón volver: gris claro */
+.btn-volver {
+    background-color: #e0e0e0 !important;
+    border-color: #e0e0e0 !important;
+    color: #333 !important;
+}
+
 /* Estilos para las tablas */
 .table-responsive {
     border-radius: 0.25rem;
