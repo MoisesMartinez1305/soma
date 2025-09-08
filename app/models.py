@@ -21,7 +21,8 @@ class Empleado(UserMixin, db.Model):
     asignaciones = db.relationship('Asignacion', 
                                   foreign_keys='Asignacion.empleado_id',
                                   backref='empleado_rel', 
-                                  lazy='dynamic')
+                                  lazy='dynamic',
+                                  overlaps="asignaciones_empleado,empleado")
     
     # Relaciones
     supervisor_id = db.Column(db.Integer, db.ForeignKey('empleado.id'))
@@ -108,7 +109,7 @@ class Asignacion(db.Model):
     supervisor_id = db.Column(db.Integer, db.ForeignKey('empleado.id'), nullable=False)
     
     # Definir las relaciones sin backref para evitar conflictos
-    empleado = db.relationship('Empleado', foreign_keys=[empleado_id], backref='asignaciones_empleado')
+    empleado = db.relationship('Empleado', foreign_keys=[empleado_id], backref=db.backref('asignaciones_empleado', overlaps="empleado_rel"), overlaps="asignaciones,empleado_rel")
     empresa = db.relationship('Empresa', foreign_keys=[empresa_id], backref='asignaciones_empresa')
     supervisor = db.relationship('Empleado', foreign_keys=[supervisor_id], backref='asignaciones_supervisor')
     
