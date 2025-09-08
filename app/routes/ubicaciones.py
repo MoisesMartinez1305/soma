@@ -42,10 +42,9 @@ def list_ubicaciones():
         fecha = datetime.now(tz).date()
 
     if current_user.es_administrador:
-<<<<<<< HEAD
-=======
+
         empleados = Empleado.query.filter(Empleado.estatus == 'Activo').all()
->>>>>>> soma3
+
         entradas = Ubicacion.query.filter(
             Ubicacion.tipo == 'entrada',
             func.date(Ubicacion.fecha_hora) == fecha
