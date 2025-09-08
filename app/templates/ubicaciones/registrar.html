@@ -26,6 +26,7 @@
                 </div>
                 {% endif %}
                 <div class="d-grid gap-2">
+<<<<<<< HEAD
                     <button id="btn-entrada" class="btn btn-success btn-lg" {% if entrada_registrada %}disabled{% endif %}>
                         {% if entrada_registrada %}
                         <i class="bi bi-check-circle-fill"></i> Entrada Registrada
@@ -40,6 +41,25 @@
                         <i class="bi bi-geo-alt-fill"></i> Registrar Salida
                         {% endif %}
                     </button>
+=======
+                        <button id="btn-entrada" class="btn btn-entrada btn-lg" {% if entrada_registrada %}disabled{% endif %}>
+                        {% if entrada_registrada %}
+                        <i class="bi bi-check-circle-fill"></i> Entrada Registrada
+                        {% else %}
+                            <i class="bi bi-geo-alt-fill"></i> Registrar Entrada
+                        {% endif %}
+                    </button>
+                        <button id="btn-salida" class="btn btn-salida btn-lg" {% if not entrada_registrada or salida_registrada %}disabled{% endif %}>
+                        {% if salida_registrada %}
+                        <i class="bi bi-check-circle-fill"></i> Salida Registrada
+                        {% else %}
+                            <i class="bi bi-geo-alt-fill"></i> Registrar Salida
+                        {% endif %}
+                    </button>
+                        <a href="{{ url_for('ubicaciones.list_ubicaciones') }}" class="btn btn-volver btn-lg mt-2">
+                            <i class="bi bi-arrow-left"></i> Volver
+                        </a>
+>>>>>>> soma3
                 </div>
                 
                 <div id="ubicacion-info" class="mt-3 p-3 bg-light rounded d-none">

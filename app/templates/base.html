@@ -133,11 +133,7 @@
 
                 <ul class="navbar-nav">
                     {% if current_user.is_authenticated %}
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('ubicaciones.registrar_ubicacion') }}">
-                            <i class="bi bi-geo-alt-fill"></i> Registrar Ubicación
-                        </a>
-                    </li>
+                    
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
                             <i class="bi bi-person-circle me-1"></i> {{ current_user.nombre }}

@@ -42,6 +42,10 @@ def list_ubicaciones():
         fecha = datetime.now(tz).date()
 
     if current_user.es_administrador:
+<<<<<<< HEAD
+=======
+        empleados = Empleado.query.filter(Empleado.estatus == 'Activo').all()
+>>>>>>> soma3
         entradas = Ubicacion.query.filter(
             Ubicacion.tipo == 'entrada',
             func.date(Ubicacion.fecha_hora) == fecha
@@ -50,6 +54,18 @@ def list_ubicaciones():
             Ubicacion.tipo == 'salida',
             func.date(Ubicacion.fecha_hora) == fecha
         ).order_by(Ubicacion.fecha_hora.desc()).all()
+
+
+        empleados_con_entrada = set(u.empleado_id for u in entradas)
+        empleados_con_salida = set(u.empleado_id for u in salidas)
+        empleados_faltan_entrada = [e for e in empleados if e.id not in empleados_con_entrada]
+        empleados_faltan_salida = [e for e in empleados if e.id not in empleados_con_salida]
+
+        return render_template('ubicaciones/list.html', entradas=entradas, salidas=salidas, fecha=fecha,
+                               empleados_faltan_entrada=empleados_faltan_entrada,
+                               empleados_faltan_salida=empleados_faltan_salida,
+                               total_empleados=len(empleados))
+
     else:
         entradas = Ubicacion.query.filter(
             Ubicacion.empleado_id == current_user.id,
@@ -62,7 +78,7 @@ def list_ubicaciones():
             func.date(Ubicacion.fecha_hora) == fecha
         ).order_by(Ubicacion.fecha_hora.desc()).all()
 
-    return render_template('ubicaciones/list.html', entradas=entradas, salidas=salidas, fecha=fecha)
+        return render_template('ubicaciones/list.html', entradas=entradas, salidas=salidas, fecha=fecha)
 
 
 @bp.route('/registrar', methods=['GET', 'POST'])
