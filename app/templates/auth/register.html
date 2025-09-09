@@ -31,19 +31,6 @@
                         <div class="col-md-4">
                             {{ form.apellido_materno.label(class="form-label") }}
                             {{ form.apellido_materno(class="form-control text-uppercase", id="apellido-materno-input", style="text-transform:uppercase;") }}
-{% block scripts %}
-{{ super() }}
-<script>
-    function toUpperCaseInput(e) {
-        e.target.value = e.target.value.toUpperCase();
-    }
-    document.addEventListener('DOMContentLoaded', function() {
-        document.getElementById('nombre-input').addEventListener('input', toUpperCaseInput);
-        document.getElementById('apellido-paterno-input').addEventListener('input', toUpperCaseInput);
-        document.getElementById('apellido-materno-input').addEventListener('input', toUpperCaseInput);
-    });
-</script>
-{% endblock %}
                             {% for error in form.apellido_materno.errors %}
                             <span class="text-danger">{{ error }}</span>
                             {% endfor %}
@@ -83,6 +70,22 @@
                                 {% endfor %}
                             </div>
                         </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                {{ form.nss.label(class="form-label") }}
+                                {{ form.nss(class="form-control", placeholder="NSS (opcional)") }}
+                                {% for error in form.nss.errors %}
+                                <span class="text-danger">{{ error }}</span>
+                                {% endfor %}
+                            </div>
+                            <div class="col-md-6">
+                                {{ form.curp.label(class="form-label") }}
+                                {{ form.curp(class="form-control text-uppercase", id="curp-input", maxlength="18", required=True, placeholder="CURP (18 caracteres)") }}
+                                {% for error in form.curp.errors %}
+                                <span class="text-danger">{{ error }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
                     
                     <div class="row mb-3">
                         <div class="col-md-6">
@@ -108,7 +111,15 @@
                             <span class="text-danger">{{ error }}</span>
                             {% endfor %}
                         </div>
+                        <div class="col-md-6 d-flex align-items-end">
+                            <div>
+                                <label class="form-label">Contraseña generada:</label>
+                                <span id="password-generada" style="font-weight:bold;user-select:all;"></span>
+                            </div>
+                        </div>
                     </div>
+                            
+                        
                     
                     <div class="row mb-3">
                         <div class="col-md-6">
@@ -138,4 +149,48 @@
 </div>
 
 
+{% endblock %}
+{% block scripts %}
+{{ super() }}
+<script>
+    function toUpperCaseInput(e) {
+        e.target.value = e.target.value.toUpperCase();
+    }
+    function generarUsername() {
+        const nombre = document.getElementById('nombre-input').value.trim().split(' ')[0].toUpperCase();
+        const apPat = document.getElementById('apellido-paterno-input').value.trim().charAt(0).toUpperCase();
+        const apMat = document.getElementById('apellido-materno-input').value.trim().charAt(0).toUpperCase();
+        return nombre + apPat + apMat;
+    }
+    function generarPassword() {
+        const curp = document.getElementById('curp-input').value.trim().toUpperCase();
+        return curp.substring(0, 8);
+    }
+    document.addEventListener('DOMContentLoaded', function() {
+        document.getElementById('nombre-input').addEventListener('input', toUpperCaseInput);
+        document.getElementById('apellido-paterno-input').addEventListener('input', toUpperCaseInput);
+        document.getElementById('apellido-materno-input').addEventListener('input', toUpperCaseInput);
+
+        // Autollenar username y password
+        const nombre = document.getElementById('nombre-input');
+        const apPat = document.getElementById('apellido-paterno-input');
+        const apMat = document.getElementById('apellido-materno-input');
+        const curp = document.getElementById('curp-input');
+        const username = document.getElementsByName('username')[0];
+        const password = document.getElementsByName('password')[0];
+        const passwordGenerada = document.getElementById('password-generada');
+        if (nombre && apPat && apMat && curp && username && password && passwordGenerada) {
+            function actualizarCampos() {
+                username.value = generarUsername();
+                password.value = generarPassword();
+                passwordGenerada.textContent = password.value;
+            }
+            nombre.addEventListener('input', actualizarCampos);
+            apPat.addEventListener('input', actualizarCampos);
+            apMat.addEventListener('input', actualizarCampos);
+            curp.addEventListener('input', actualizarCampos);
+            actualizarCampos();
+        }
+    });
+</script>
 {% endblock %}

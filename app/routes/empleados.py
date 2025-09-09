@@ -41,24 +41,34 @@ def create_empleado():
     
     form = EmpleadoEditForm()
     if form.validate_on_submit():
+        # Generar username automáticamente: primer nombre + iniciales de apellidos
+        nombre = form.nombre.data.strip().split()[0].upper() if form.nombre.data else ''
+        ap_pat = form.apellido_paterno.data.strip()[0].upper() if form.apellido_paterno.data else ''
+        ap_mat = form.apellido_materno.data.strip()[0].upper() if form.apellido_materno.data else ''
+        username_auto = f"{nombre}{ap_pat}{ap_mat}"
+        # Generar password automáticamente: primeros 8 de la curp
+        curp_val = form.curp.data.strip().upper() if form.curp.data else ''
+        password_auto = curp_val[:8]
+
         empleado = Empleado(
             telefono=form.telefono.data,
             nombre=form.nombre.data,
             apellido_paterno=form.apellido_paterno.data,
             apellido_materno=form.apellido_materno.data,
+            nss=form.nss.data,
+            curp=curp_val,
             fecha_nacimiento=form.fecha_nacimiento.data,
             fecha_ingreso=form.fecha_ingreso.data,
             puesto=form.puesto.data,
             es_supervisor=form.es_supervisor.data,
-            username=form.username.data,
+            username=username_auto,
             sexo=form.sexo.data
         )
-        empleado.set_password(form.password.data)
+        empleado.set_password(password_auto)
         db.session.add(empleado)
         db.session.commit()
-        flash('Empleado creado exitosamente', 'success')
+        flash(f'Empleado creado exitosamente. Usuario: {username_auto} | Contraseña: {password_auto}', 'success')
         return redirect(url_for('empleados.list_empleados'))
-    
     return render_template('empleados/create.html', title='Crear Empleado', form=form)
 
     
@@ -82,23 +92,74 @@ def edit_empleado(id):
                 flash('Ya existe un empleado con este teléfono', 'danger')
                 return render_template('empleados/edit.html', title='Editar Empleado', form=form, empleado=empleado)
 
-        if form.username.data != empleado.username:
-            usuario_existente = Empleado.query.filter_by(username=form.username.data).first()
-            if usuario_existente and usuario_existente.id != empleado.id:
-                flash('Ya existe un usuario con este nombre de usuario', 'danger')
+        # Validar curp única
+        if form.curp.data != empleado.curp:
+            curp_existente = Empleado.query.filter_by(curp=form.curp.data).first()
+            if curp_existente and curp_existente.id != empleado.id:
+                flash('Ya existe un empleado con esta CURP', 'danger')
                 return render_template('empleados/edit.html', title='Editar Empleado', form=form, empleado=empleado)
-        
-        # Actualizar los campos
+
+
+        # Actualizar los campos generales
         empleado.nombre = form.nombre.data
         empleado.apellido_paterno = form.apellido_paterno.data
         empleado.apellido_materno = form.apellido_materno.data
+        empleado.nss = form.nss.data
+        empleado.curp = form.curp.data
         empleado.fecha_nacimiento = form.fecha_nacimiento.data
         empleado.fecha_ingreso = form.fecha_ingreso.data
         empleado.puesto = form.puesto.data
         empleado.es_supervisor = form.es_supervisor.data
-        empleado.estatus = form.estatus.data
         empleado.username = form.username.data
         empleado.sexo = form.sexo.data
+
+        # --- Lógica de historial de periodos de estatus ---
+        from app.models import EmpleadoEstatusPeriodo
+        estatus_nuevo = form.estatus.data
+        fecha_inicio = form.estatus_fecha_inicio.data
+        fecha_fin = form.estatus_fecha_fin.data
+        estatus_actual = empleado.estatus
+        empleado.estatus = estatus_nuevo
+
+
+
+        # Si el estatus es especial, registrar nuevo periodo si hay fechas
+        if estatus_nuevo in ['Inactivo', 'Vacaciones', 'Incapacidad'] and fecha_inicio:
+            periodo = EmpleadoEstatusPeriodo(
+                empleado_id=empleado.id,
+                estatus=estatus_nuevo,
+                fecha_inicio=fecha_inicio,
+                fecha_fin=fecha_fin
+            )
+            db.session.add(periodo)
+
+        # Lógica para cambiar a 'Activo' solo si ya terminó el último periodo especial
+        if estatus_nuevo == 'Activo':
+            from datetime import date
+            periodos_especiales = empleado.estatus_periodos.filter(EmpleadoEstatusPeriodo.estatus.in_(['Inactivo', 'Vacaciones', 'Incapacidad'])).order_by(EmpleadoEstatusPeriodo.fecha_fin.desc()).all()
+            periodo_abierto = empleado.estatus_periodos.filter(EmpleadoEstatusPeriodo.fecha_fin == None, EmpleadoEstatusPeriodo.estatus.in_(['Inactivo', 'Vacaciones', 'Incapacidad'])).first()
+            puede_activar = True
+            if periodo_abierto:
+                puede_activar = False
+            elif periodos_especiales:
+                ultimo = periodos_especiales[0]
+                if ultimo.fecha_fin and ultimo.fecha_fin >= date.today():
+                    puede_activar = False
+            if puede_activar:
+                empleado.estatus = 'Activo'
+            else:
+                # Mantener el estatus anterior si aún no termina el periodo especial
+                pass
+        else:
+            # Si se proporciona fecha_fin en el periodo especial, cerrar periodos abiertos
+            if fecha_fin:
+                periodos_abiertos = empleado.estatus_periodos.filter(EmpleadoEstatusPeriodo.fecha_fin == None, EmpleadoEstatusPeriodo.estatus==estatus_nuevo).all()
+                for periodo in periodos_abiertos:
+                    periodo.fecha_fin = fecha_fin
+
+        # (Opcional) Limpiar los campos de fechas antiguos
+        empleado.estatus_fecha_inicio = None
+        empleado.estatus_fecha_fin = None
 
         if form.supervisor_id.data != 0:
             empleado.supervisor_id = form.supervisor_id.data

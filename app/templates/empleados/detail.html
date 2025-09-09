@@ -1,3 +1,4 @@
+                
 {% extends "base.html" %}
 
 {% block content %}
@@ -9,6 +10,17 @@
                 <div>
                     <h3 class="mb-0">{{ empleado.nombre }} {{ empleado.apellido_paterno }} {{ empleado.apellido_materno }}</h3>
                     <span class="text-muted">{{ empleado.puesto }}</span>
+                    <div class="vacaciones-info-box mt-2 mb-0 py-2 px-3 d-flex gap-3 align-items-center" style="background:#f5f5f5; border-radius:8px; border:1px solid #bdbdbd; font-size:1rem; font-weight:500;">
+                        <span style="background:#e3f2fd; color:#1565c0; border-radius:6px; padding:4px 10px; border:1px solid #90caf9;">
+                            <strong>Vacaciones por ley:</strong> {{ empleado.dias_vacaciones_legales() }} días
+                        </span>
+                        <span style="background:#ffebee; color:#c62828; border-radius:6px; padding:4px 10px; border:1px solid #ef9a9a;">
+                            <strong>Tomados:</strong> {{ empleado.dias_vacaciones_tomados() }} días
+                        </span>
+                        <span style="background:#e8f5e9; color:#2e7d32; border-radius:6px; padding:4px 10px; border:1px solid #a5d6a7;">
+                            <strong>Disponibles:</strong> {{ empleado.dias_vacaciones_disponibles() }} días
+                        </span>
+                    </div>
                 </div>
                 <div class="ms-auto">
                     <a href="{{ url_for('empleados.list_empleados') }}" class="btn btn-secondary btn-sm"><i class="bi bi-arrow-left"></i> Regresar</a>
@@ -17,73 +29,64 @@
             <div class="card-body">
                 <ul class="list-group list-group-flush">
                     <li class="list-group-item d-flex align-items-center">
-                        <i class="bi bi-telephone-fill me-2 text-info"></i>
-                        <span class="fw-bold me-2">Teléfono:</span> {{ empleado.telefono }}
-                    </li>
-                    <li class="list-group-item d-flex align-items-center">
-                        <i class="bi bi-gender-ambiguous me-2 text-info"></i>
-                        <span class="fw-bold me-2">Sexo:</span>
-                        {% if empleado.sexo == 'M' %}<span>Masculino</span>{% elif empleado.sexo == 'F' %}<span>Femenino</span>{% else %}<span>No especificado</span>{% endif %}
-                    </li>
-                    <li class="list-group-item d-flex align-items-center">
-                        <i class="bi bi-cake2-fill me-2 text-warning"></i>
-                        <span class="fw-bold me-2">Fecha Nacimiento:</span> {{ empleado.fecha_nacimiento.strftime('%d/%m/%Y') }} <span class="ms-2 text-muted">({{ empleado.edad() }} años)</span>
-                    </li>
-                    <li class="list-group-item d-flex align-items-center">
                         <i class="bi bi-calendar-check-fill me-2 text-success"></i>
-                        <span class="fw-bold me-2">Fecha Ingreso:</span> {{ empleado.fecha_ingreso.strftime('%d/%m/%Y') }} <span class="ms-2 text-muted">({{ empleado.dias_trabajando() }})</span>
+                        <span class="fw-bold me-2">Días activos:</span> {{ empleado.dias_trabajando() }}
+                        <span class="fw-bold ms-4 me-2">Fecha Ingreso:</span> {{ empleado.fecha_ingreso.strftime('%d/%m/%Y') }}
                     </li>
                     <li class="list-group-item d-flex align-items-center">
-                        <i class="bi bi-person-badge-fill me-2 text-primary"></i>
-                        <span class="fw-bold me-2">Estatus:</span>
-                        <span class="badge bg-{% if empleado.estatus == 'Activo' %}success{% else %}danger{% endif %}">
-                            {{ empleado.estatus }}
-                        </span>
+                        <i class="bi bi-pause-circle me-2 text-secondary"></i>
+                        <span class="fw-bold me-2">Días inactivo:</span> {{ empleado.dias_por_estatus('Inactivo') }}
+                    <li class="list-group-item d-flex align-items-center">
+                        <i class="bi bi-emoji-dizzy me-2 text-danger"></i>
+                        <span class="fw-bold me-2">Días incapacidad:</span> {{ empleado.dias_por_estatus('Incapacidad') }}
                     </li>
                     <li class="list-group-item d-flex align-items-center">
-                        <i class="bi bi-person-lines-fill me-2 text-secondary"></i>
-                        <span class="fw-bold me-2">Supervisor:</span>
-                        {% if empleado.supervisor %}
-                            {{ empleado.supervisor.nombre }} {{ empleado.supervisor.apellido_paterno }}
-                        {% else %}
-                            <span class="text-muted">No asignado</span>
-                        {% endif %}
+                        <i class="bi bi-credit-card-2-front me-2 text-info"></i>
+                        <span class="fw-bold me-2">NSS:</span> {{ empleado.nss if empleado.nss else 'No registrado' }}
                     </li>
-                    {% if empleado.es_supervisor %}
+                    {% if current_user.es_administrador %}
                     <li class="list-group-item d-flex align-items-center">
-                        <i class="bi bi-truck-front-fill me-2 text-dark"></i>
-                        <span class="fw-bold me-2">Vehículo Asignado:</span>
-                        {% if empleado.vehiculo %}
-                            {{ empleado.vehiculo.marca }} {{ empleado.vehiculo.modelo }} ({{ empleado.vehiculo.placas }})
-                        {% else %}
-                            <span class="text-muted">No asignado</span>
-                        {% endif %}
+                        <i class="bi bi-person-vcard me-2 text-info"></i>
+                        <span class="fw-bold me-2">CURP:</span> {{ empleado.curp }}
                     </li>
                     {% endif %}
                 </ul>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card shadow border-0">
-            <div class="card-header bg-white border-0 d-flex align-items-center">
-                <i class="bi bi-clipboard-data fs-4 me-2 text-success"></i>
-                <h5 class="mb-0">Asignaciones Recientes</h5>
-            </div>
-            <div class="card-body">
-                {% if empleado.asignaciones.count() > 0 %}
-                <ul class="list-group">
-                    {% for asignacion in empleado.asignaciones.order_by(Asignacion.fecha.desc()).limit(5).all() %}
-                    <li class="list-group-item">
-                        <i class="bi bi-calendar-event me-1 text-primary"></i> <strong>{{ asignacion.fecha.strftime('%d/%m/%Y') }}</strong><br>
-                        <i class="bi bi-building me-1 text-secondary"></i> {{ asignacion.empresa.nombre }}<br>
-                        <i class="bi bi-card-text me-1 text-muted"></i> <small>{{ asignacion.detalles }}</small>
-                    </li>
-                    {% endfor %}
-                </ul>
-                {% else %}
-                <p class="text-muted">No hay asignaciones registradas.</p>
-                {% endif %}
+
+                <div class="mt-4">
+                    <h5>Periodos de estatus</h5>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <strong>Inactivo</strong>
+                            <ul class="mb-2">
+                                {% for p in empleado.periodos_por_estatus('Inactivo') %}
+                                    <li>{{ p.fecha_inicio.strftime('%d/%m/%Y') }} - {{ p.fecha_fin.strftime('%d/%m/%Y') if p.fecha_fin else 'Actual' }}</li>
+                                {% else %}
+                                    <li class="text-muted">-</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        <div class="col-md-4">
+                            <strong>Vacaciones</strong>
+                            <ul class="mb-2">
+                                {% for p in empleado.periodos_por_estatus('Vacaciones') %}
+                                    <li>{{ p.fecha_inicio.strftime('%d/%m/%Y') }} - {{ p.fecha_fin.strftime('%d/%m/%Y') if p.fecha_fin else 'Actual' }}</li>
+                                {% else %}
+                                    <li class="text-muted">-</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        <div class="col-md-4">
+                            <strong>Incapacidad</strong>
+                            <ul class="mb-2">
+                                {% for p in empleado.periodos_por_estatus('Incapacidad') %}
+                                    <li>{{ p.fecha_inicio.strftime('%d/%m/%Y') }} - {{ p.fecha_fin.strftime('%d/%m/%Y') if p.fecha_fin else 'Actual' }}</li>
+                                {% else %}
+                                    <li class="text-muted">-</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

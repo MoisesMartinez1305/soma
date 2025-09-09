@@ -61,6 +61,20 @@
 </div>
 
 <div class="table-responsive mt-4">
+    <div class="row mb-3">
+        <div class="col-md-6 mb-2 mb-md-0">
+            <input type="text" id="buscador-empleados" class="form-control" placeholder="Buscar empleado por nombre...">
+        </div>
+        <div class="col-md-6">
+            <select id="filtro-puesto" class="form-select">
+                <option value="">Todos los puestos</option>
+                {% set puestos = empleados | map(attribute='puesto') | unique | list %}
+                {% for puesto in puestos %}
+                    <option value="{{ puesto }}">{{ puesto }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
     {% if current_user.es_administrador %}
         <div class="mb-3">
             <a class="btn btn-primary d-inline-flex align-items-center shadow rounded-pill px-4 py-2" href="{{ url_for('auth.register') }}" style="font-weight: 500; font-size: 1.1rem;">
@@ -69,15 +83,16 @@
             </a>
         </div>
     {% endif %}
-    <table class="table table-empleados align-middle">
+    <div class="mb-2">
+        <strong>Total empleados mostrados: <span id="total-filtrados"></span></strong>
+    </div>
+    <table class="table table-empleados align-middle" id="tabla-empleados">
         <thead>
             <tr>
                 <th><i class="bi bi-person-badge icon"></i>Nombre</th>
                 <th><i class="bi bi-briefcase icon"></i>Puesto</th>
                 <th><i class="bi bi-gender-ambiguous icon"></i>Sexo</th>
-                <th><i class="bi bi-telephone icon"></i>Teléfono</th>
                 <th><i class="bi bi-calendar-date icon"></i>Fecha Ingreso</th>
-                <th><i class="bi bi-hourglass-split icon"></i>Días Trabajando</th>
                 <th><i class="bi bi-activity icon"></i>Estatus</th>
                 {% if current_user.es_administrador %}
                 <th><i class="bi bi-gear icon"></i>Acciones</th>
@@ -98,9 +113,7 @@
                         <i class="bi bi-question-circle text-secondary icon"></i> -I
                     {% endif %}
                 </td>
-                <td><i class="bi  text-success icon"></i>{{ empleado.telefono }}</td>
                 <td><i class="bi  text-info icon"></i>{{ empleado.fecha_ingreso.strftime('%d/%m/%Y') }}</td>
-                <td><i class="bi  text-warning icon"></i>{{ empleado.dias_trabajando() }}</td>
                 <td>
                     <span class="badge bg-{% if empleado.estatus == 'Activo' %}success{% else %}danger{% endif %}">
                         <i class="bi bi-{% if empleado.estatus == 'Activo' %}check-circle-fill{% else %}x-circle-fill{% endif %} icon"></i>
@@ -122,6 +135,46 @@
             {% endfor %}
         </tbody>
     </table>
+<script>
+// Mostrar el total de empleados filtrados
+function actualizarTotalFiltrados() {
+    const filas = document.querySelectorAll('#tabla-empleados tbody tr');
+    let total = 0;
+    filas.forEach(fila => {
+        if (fila.style.display !== 'none') {
+            total++;
+        }
+    });
+    document.getElementById('total-filtrados').textContent = total;
+}
+// Buscador solo por nombre
+const buscador = document.getElementById('buscador-empleados');
+const filtroPuesto = document.getElementById('filtro-puesto');
+const filas = document.querySelectorAll('#tabla-empleados tbody tr');
+
+function filtrarTabla() {
+    const nombreFiltro = buscador.value.toLowerCase();
+    const puestoFiltro = filtroPuesto.value;
+    filas.forEach(fila => {
+        const nombre = fila.querySelector('td:nth-child(1)').textContent.toLowerCase();
+        const puesto = fila.querySelector('td:nth-child(2)').textContent;
+        const coincideNombre = nombre.includes(nombreFiltro);
+        const coincidePuesto = !puestoFiltro || puesto === puestoFiltro;
+        if (coincideNombre && coincidePuesto) {
+            fila.style.display = '';
+        } else {
+            fila.style.display = 'none';
+        }
+    });
+    actualizarTotalFiltrados();
+}
+
+buscador.addEventListener('input', filtrarTabla);
+filtroPuesto.addEventListener('change', filtrarTabla);
+
+// Inicializar el total al cargar la página
+window.addEventListener('DOMContentLoaded', actualizarTotalFiltrados);
+</script>
 </div>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/empleados.css') }}">
 {% endblock %}

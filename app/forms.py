@@ -18,6 +18,8 @@ class RegistrationForm(FlaskForm):
         Length(min=10, max=10, message='El teléfono debe tener 10 dígitos'),
         Regexp(r'^[0-9]+$', message='Solo se permiten números')
     ])
+    nss = StringField('NSS', validators=[Optional(), Length(max=20)])
+    curp = StringField('CURP', validators=[DataRequired(), Length(min=18, max=18, message='La CURP debe tener 18 caracteres')])
     fecha_nacimiento = DateField('Fecha de Nacimiento', validators=[DataRequired()])
     fecha_ingreso = DateField('Fecha de Ingreso', validators=[DataRequired()])
     sexo = SelectField('Sexo', choices=[('M', 'Masculino'), ('F', 'Femenino'), ('I', 'Indefinido')], validators=[DataRequired()])
@@ -41,6 +43,8 @@ class EmpleadoEditForm(RegistrationForm):
         ('Incapacitado', 'Incapacitado')
     ])
     supervisor_id = SelectField('Supervisor', coerce=int)
+    estatus_fecha_inicio = DateField('Fecha inicio de estatus', validators=[Optional()])
+    estatus_fecha_fin = DateField('Fecha fin de estatus', validators=[Optional()])
     reset_password = BooleanField('Resetear contraseña')
     submit = SubmitField('Actualizar')
     

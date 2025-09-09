@@ -11,16 +11,32 @@
                 <form method="POST" action="{{ url_for('empleados.edit_empleado', id=empleado.id) }}"id="empleadoForm">
                     {{ form.hidden_tag() }}
                     
-                    <!-- Agregar campo teléfono -->
-                        <div class="row mb-3">
-                            <div class="col-md-6">
-                                {{ form.telefono.label(class="form-label") }}
-                                {{ form.telefono(class="form-control", placeholder="10 dígitos") }}
-                                {% for error in form.telefono.errors %}
-                                <span class="text-danger">{{ error }}</span>
-                                {% endfor %}
-                            </div>
+                    <!-- Agregar campo teléfono y NSS -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            {{ form.telefono.label(class="form-label") }}
+                            {{ form.telefono(class="form-control", placeholder="10 dígitos") }}
+                            {% for error in form.telefono.errors %}
+                            <span class="text-danger">{{ error }}</span>
+                            {% endfor %}
                         </div>
+                        <div class="col-md-6">
+                            {{ form.nss.label(class="form-label") }}
+                            {{ form.nss(class="form-control", placeholder="NSS (opcional)") }}
+                            {% for error in form.nss.errors %}
+                            <span class="text-danger">{{ error }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            {{ form.curp.label(class="form-label") }}
+                            {{ form.curp(class="form-control text-uppercase", id="curp-input", maxlength="18", required=True, placeholder="CURP (18 caracteres)") }}
+                            {% for error in form.curp.errors %}
+                            <span class="text-danger">{{ error }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
                     
                     <div class="row mb-3">
                         <div class="col-md-4">
@@ -116,6 +132,39 @@
                             {% endfor %}
                         </div>
                     </div>
+                    <div class="row mb-3" id="estatus-fechas-row" style="display: none;">
+                        <div class="col-md-6">
+                            {{ form.estatus_fecha_inicio.label(class="form-label") }}
+                            {{ form.estatus_fecha_inicio(class="form-control", type="date", id="vacaciones-inicio") }}
+                            {% for error in form.estatus_fecha_inicio.errors %}
+                            <span class="text-danger">{{ error }}</span>
+                            {% endfor %}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.estatus_fecha_fin.label(class="form-label") }}
+                            {{ form.estatus_fecha_fin(class="form-control", type="date", id="vacaciones-fin") }}
+                            {% for error in form.estatus_fecha_fin.errors %}
+                            <span class="text-danger">{{ error }}</span>
+                            {% endfor %}
+                        </div>
+                        <div id="flash-vacaciones"></div>
+                        <div class="col-12 mt-2" id="vacaciones-info" style="display:none;">
+                            <div class="vacaciones-info-box d-flex gap-3 align-items-center p-2 mb-0" style="background:#f5f5f5; border-radius:8px; border:1px solid #bdbdbd; font-size:1rem; font-weight:500;">
+                                <span style="background:#e3f2fd; color:#1565c0; border-radius:6px; padding:4px 10px; border:1px solid #90caf9;">
+                                    <strong>Vacaciones por ley:</strong> {{ empleado.dias_vacaciones_legales() }} días
+                                </span>
+                                <span style="background:#ffebee; color:#c62828; border-radius:6px; padding:4px 10px; border:1px solid #ef9a9a;">
+                                    <strong>Tomados:</strong> {{ empleado.dias_vacaciones_tomados() }} días
+                                </span>
+                                <span style="background:#e8f5e9; color:#2e7d32; border-radius:6px; padding:4px 10px; border:1px solid #a5d6a7;">
+                                    <strong>Disponibles:</strong> <span id="vacaciones-disponibles">{{ empleado.dias_vacaciones_disponibles() }}</span> días
+                                </span>
+                                <span style="background:#fffde7; color:#f9a825; border-radius:6px; padding:4px 10px; border:1px solid #ffe082;">
+                                    <strong>A tomar:</strong> <span id="vacaciones-a-tomar">0</span> días
+                                </span>
+                            </div>
+                        </div>
+                    </div>
                     
                     <div class="row mb-3">
                         <div class="col-md-6">
@@ -185,5 +234,77 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('{{ form.password2.id }}').required = resetPasswordCheckbox.checked;
     }
 });
+// Mostrar/ocultar fechas de estatus según selección y mostrar info de vacaciones
+const estatusSelect = document.getElementById('{{ form.estatus.id }}');
+const fechasRow = document.getElementById('estatus-fechas-row');
+const vacacionesInfo = document.getElementById('vacaciones-info');
+const vacacionesInicio = document.getElementById('vacaciones-inicio');
+const vacacionesFin = document.getElementById('vacaciones-fin');
+
+const vacacionesDisponibles = document.getElementById('vacaciones-disponibles');
+const vacacionesATomar = document.getElementById('vacaciones-a-tomar');
+// const vacacionesRestantes = document.getElementById('vacaciones-restantes');
+if (vacacionesDisponibles) {
+    vacacionesDisponibles.dataset.original = vacacionesDisponibles.textContent;
+}
+
+function calcularDiasVacaciones() {
+    if (!vacacionesInicio.value || !vacacionesFin.value) {
+        vacacionesATomar.textContent = '0';
+        vacacionesDisponibles.textContent = vacacionesDisponibles.dataset.original;
+        document.getElementById('submitBtn').disabled = false;
+        if (document.getElementById('flash-vacaciones')) document.getElementById('flash-vacaciones').innerHTML = '';
+        return;
+    }
+    const inicio = new Date(vacacionesInicio.value);
+    const fin = new Date(vacacionesFin.value);
+    if (fin < inicio) {
+        vacacionesATomar.textContent = '0';
+        vacacionesDisponibles.textContent = vacacionesDisponibles.dataset.original;
+        document.getElementById('submitBtn').disabled = false;
+        if (document.getElementById('flash-vacaciones')) document.getElementById('flash-vacaciones').innerHTML = '';
+        return;
+    }
+    const diff = Math.floor((fin - inicio) / (1000*60*60*24)) + 1;
+    const disponiblesOriginal = parseInt(vacacionesDisponibles.dataset.original);
+    const disponiblesActual = Math.max(disponiblesOriginal - diff, 0);
+    vacacionesATomar.textContent = diff;
+    vacacionesDisponibles.textContent = disponiblesActual;
+    // Prevenir tomar más días de los disponibles
+    const flashDiv = document.getElementById('flash-vacaciones');
+    if (diff > disponiblesOriginal) {
+        document.getElementById('submitBtn').disabled = true;
+        vacacionesDisponibles.textContent = 0;
+        if (flashDiv) {
+            flashDiv.innerHTML = `<div class='alert alert-danger mt-2'>No puedes tomar más días de vacaciones, tiene que ser menor a ${disponiblesOriginal}.</div>`;
+            setTimeout(() => { flashDiv.innerHTML = ''; }, 8000);
+        }
+    } else {
+        document.getElementById('submitBtn').disabled = false;
+        if (flashDiv) flashDiv.innerHTML = '';
+    }
+}
+
+function toggleFechasEstatus() {
+    const value = estatusSelect.value;
+    if (value === 'Vacaciones') {
+        fechasRow.style.display = 'flex';
+        vacacionesInfo.style.display = 'block';
+    } else if (value === 'Inactivo' || value === 'Incapacitado') {
+        fechasRow.style.display = 'flex';
+        if (vacacionesInfo) vacacionesInfo.style.display = 'none';
+    } else {
+        fechasRow.style.display = 'none';
+        if (vacacionesInfo) vacacionesInfo.style.display = 'none';
+        document.getElementById('{{ form.estatus_fecha_inicio.id }}').value = '';
+        document.getElementById('{{ form.estatus_fecha_fin.id }}').value = '';
+    }
+}
+estatusSelect.addEventListener('change', toggleFechasEstatus);
+if (vacacionesInicio && vacacionesFin) {
+    vacacionesInicio.addEventListener('change', calcularDiasVacaciones);
+    vacacionesFin.addEventListener('change', calcularDiasVacaciones);
+}
+toggleFechasEstatus();
 </script>
 {% endblock %}

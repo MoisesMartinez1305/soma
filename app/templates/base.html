@@ -111,11 +111,7 @@
                         </a>
                     </li>
                     {% else %}
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('empleados.list_empleados') }}">
-                            <i class="bi bi-people-fill"></i> Empleados
-                        </a>
-                    </li>
+                    
                     <li class="nav-item">
                         <a class="nav-link" href="{{ url_for('asignaciones.list_asignaciones') }}">
                             <i class="bi bi-list-check"></i> Asignaciones
@@ -186,6 +182,20 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script>
+    // Alargar la duración de los mensajes flash a 20 segundos
+    document.addEventListener('DOMContentLoaded', function() {
+        const alerts = document.querySelectorAll('.alert-dismissible');
+        alerts.forEach(function(alert) {
+            setTimeout(function() {
+                if (alert.classList.contains('show')) {
+                    var closeBtn = alert.querySelector('.btn-close');
+                    if (closeBtn) closeBtn.click();
+                }
+            }, 20000); // 20 segundos
+        });
+    });
+    </script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

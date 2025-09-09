@@ -50,35 +50,50 @@ def register():
                 flash('Ya existe un empleado con este teléfono', 'danger')
                 return render_template('auth/register.html', title='Registrar Empleado', form=form)
 
+            # Generar username automáticamente: primer nombre + iniciales de apellidos
+            nombre = form.nombre.data.strip().split()[0].upper() if form.nombre.data else ''
+            ap_pat = form.apellido_paterno.data.strip()[0].upper() if form.apellido_paterno.data else ''
+            ap_mat = form.apellido_materno.data.strip()[0].upper() if form.apellido_materno.data else ''
+            username_auto = f"{nombre}{ap_pat}{ap_mat}"
+            # Generar password automáticamente: primeros 8 de la curp
+            curp_val = form.curp.data.strip().upper() if form.curp.data else ''
+            password_auto = curp_val[:8]
+
             # Verificar si ya existe un usuario con ese username
-            usuario_existente = Empleado.query.filter_by(username=form.username.data).first()
+            usuario_existente = Empleado.query.filter_by(username=username_auto).first()
             if usuario_existente:
-                flash('Ya existe un empleado con este nombre de empleado', 'danger')
+                flash(f'Ya existe un empleado con el nombre de usuario sugerido: {username_auto}', 'danger')
                 return render_template('auth/register.html', title='Registrar Empleado', form=form)
-            
+
+            # Verificar si ya existe un empleado con esa curp
+            curp_existente = Empleado.query.filter_by(curp=curp_val).first()
+            if curp_existente:
+                flash('Ya existe un empleado con esta CURP', 'danger')
+                return render_template('auth/register.html', title='Registrar Empleado', form=form)
+
             empleado = Empleado(
                 telefono=form.telefono.data,
                 nombre=form.nombre.data,
                 apellido_paterno=form.apellido_paterno.data,
                 apellido_materno=form.apellido_materno.data,
+                nss=form.nss.data,
+                curp=curp_val,
                 fecha_nacimiento=form.fecha_nacimiento.data,
                 fecha_ingreso=form.fecha_ingreso.data,
                 puesto=form.puesto.data,
                 es_supervisor=form.es_supervisor.data,
-                username=form.username.data,
+                username=username_auto,
                 sexo=form.sexo.data
             )
-            empleado.set_password(form.password.data)
+            empleado.set_password(password_auto)
             db.session.add(empleado)
             db.session.commit()
-            flash('Empleado registrado exitosamente', 'success')
+            flash(f'Empleado registrado exitosamente. Usuario: {username_auto} | Contraseña: {password_auto}', 'success')
             return redirect(url_for('empleados.list_empleados'))
-            
         except IntegrityError:
             db.session.rollback()
-            flash('Error: Ya existe un empleado con el mismo teléfono o nombre de empleado', 'danger')
+            flash('Error: Ya existe un empleado con el mismo teléfono, CURP o nombre de usuario', 'danger')
             return render_template('auth/register.html', title='Registrar Empleado', form=form)
-    
     return render_template('auth/register.html', title='Registrar Empleado', form=form)
 
 

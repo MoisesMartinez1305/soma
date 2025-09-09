@@ -23,7 +23,8 @@ def init_db():
             es_supervisor=True,
             es_administrador=True,
             username="admin",
-            sexo='M'  # Asignar un valor por defecto para sexo
+            sexo='M' , # Asignar un valor por defecto para sexo
+            curp="ADMIN123456HDFRLS0"  # CURP ficticia para el admin
         )
         admin.set_password("admin123")
         

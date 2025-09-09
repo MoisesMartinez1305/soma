@@ -3,12 +3,83 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from flask_login import UserMixin
 from app import db, login_manager
 
+
+# Definir el modelo después de importar db
+class EmpleadoEstatusPeriodo(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    empleado_id = db.Column(db.Integer, db.ForeignKey('empleado.id'), nullable=False)
+    estatus = db.Column(db.String(20), nullable=False)
+    fecha_inicio = db.Column(db.Date, nullable=False)
+    fecha_fin = db.Column(db.Date, nullable=True)
+
+    empleado = db.relationship('Empleado', back_populates='estatus_periodos')
+
+    def dias(self):
+        if self.fecha_fin:
+            return (self.fecha_fin - self.fecha_inicio).days + 1
+        else:
+            return (date.today() - self.fecha_inicio).days + 1
+
+    def __repr__(self):
+        return f'<Periodo {self.estatus} {self.fecha_inicio} - {self.fecha_fin}>'
+from datetime import datetime, date
+from werkzeug.security import generate_password_hash, check_password_hash
+from flask_login import UserMixin
+from app import db, login_manager
+
 class Empleado(UserMixin, db.Model):
+
+    def dias_vacaciones_legales(self):
+        """
+        Calcula los días de vacaciones que le corresponden al empleado según la ley mexicana (2023):
+        1er año: 12 días, 2do: 14, 3ro: 16, 4to: 18, 5to: 20, y a partir del 6to aumenta 2 días cada 5 años.
+        """
+        años = self.antiguedad_anios()
+        if años < 1:
+            return 0
+        if años == 1:
+            return 12
+        if años == 2:
+            return 14
+        if años == 3:
+            return 16
+        if años == 4:
+            return 18
+        if años == 5:
+            return 20
+        # A partir del 6to año, aumenta 2 días cada 5 años
+        extra = ((años - 6) // 5 + 1) * 2 if años > 5 else 0
+        return 20 + extra
+
+    def antiguedad_anios(self):
+        """Años completos trabajados desde la fecha de ingreso."""
+        hoy = date.today()
+        return hoy.year - self.fecha_ingreso.year - ((hoy.month, hoy.day) < (self.fecha_ingreso.month, self.fecha_ingreso.day))
+
+    def dias_vacaciones_tomados(self):
+        """Suma los días de todos los periodos de vacaciones con fecha_fin."""
+        return sum([
+            (p.fecha_fin - p.fecha_inicio).days + 1
+            for p in self.estatus_periodos.filter_by(estatus='Vacaciones').all() if p.fecha_fin
+        ])
+
+    def dias_vacaciones_disponibles(self):
+        """Vacaciones legales menos días ya tomados."""
+        return max(self.dias_vacaciones_legales() - self.dias_vacaciones_tomados(), 0)
+    def dias_por_estatus(self, estatus):
+        """Suma los días de todos los periodos de un estatus dado."""
+        return sum([p.dias() for p in self.estatus_periodos.filter_by(estatus=estatus)])
+
+    def periodos_por_estatus(self, estatus):
+        """Devuelve la lista de periodos para un estatus dado."""
+        return self.estatus_periodos.filter_by(estatus=estatus).all()
     id = db.Column(db.Integer, primary_key=True)
     telefono = db.Column(db.String(10), nullable=False)
     nombre = db.Column(db.String(100), nullable=False)
     apellido_paterno = db.Column(db.String(100), nullable=False)
     apellido_materno = db.Column(db.String(100))
+    nss = db.Column(db.String(20))  # NSS no obligatorio
+    curp = db.Column(db.String(18), nullable=False, unique=True)  # CURP obligatorio, 18 caracteres
     fecha_nacimiento = db.Column(db.Date, nullable=False)
     sexo = db.Column(db.String(1), nullable=False)  # 'M' o 'F'
     fecha_ingreso = db.Column(db.Date, nullable=False)
@@ -16,6 +87,8 @@ class Empleado(UserMixin, db.Model):
     es_supervisor = db.Column(db.Boolean, default=False)
     es_administrador = db.Column(db.Boolean, default=False)
     estatus = db.Column(db.String(20), default='Activo')
+    estatus_fecha_inicio = db.Column(db.Date, nullable=True)
+    estatus_fecha_fin = db.Column(db.Date, nullable=True)
     username = db.Column(db.String(64), unique=True)
     password_hash = db.Column(db.String(512))
     asignaciones = db.relationship('Asignacion', 
@@ -41,18 +114,22 @@ class Empleado(UserMixin, db.Model):
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
     
+    # Relación con periodos de estatus
+    estatus_periodos = db.relationship('EmpleadoEstatusPeriodo', back_populates='empleado', lazy='dynamic', cascade='all, delete-orphan')
+
     def dias_trabajando(self):
-        dias = (date.today() - self.fecha_ingreso).days
-        if dias < 0:
-            return "-"
-        años = dias // 365
-        dias_restantes = dias % 365
-        partes = []
-        if años > 0:
-            partes.append(f"{años} año{'s' if años > 1 else ''}")
-        if dias_restantes > 0 or años == 0:
-            partes.append(f"{dias_restantes} día{'s' if dias_restantes != 1 else ''}")
-        return ", ".join(partes) + " trabajando"
+        # Días activos = días desde ingreso menos días en periodos especiales (solo los que tienen fecha_fin)
+        dias_totales = (date.today() - self.fecha_ingreso).days + 1
+        dias_no_activos = 0
+        for estatus in ['Inactivo', 'Vacaciones', 'Incapacidad']:
+            dias_no_activos += sum([
+                (p.fecha_fin - p.fecha_inicio).days + 1
+                for p in self.estatus_periodos.filter_by(estatus=estatus).all() if p.fecha_fin
+            ])
+        dias_activos = dias_totales - dias_no_activos
+        if dias_activos < 0:
+            dias_activos = 0
+        return dias_activos
     
     def edad(self):
         today = date.today()

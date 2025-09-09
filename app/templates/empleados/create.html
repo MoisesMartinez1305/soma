@@ -12,15 +12,31 @@
                     {{ form.hidden_tag() }}
                     
                     <!-- Agregar campo teléfono -->
-                        <div class="row mb-3">
-                            <div class="col-md-6">
-                                {{ form.telefono.label(class="form-label") }}
-                                {{ form.telefono(class="form-control", placeholder="10 dígitos") }}
-                                {% for error in form.telefono.errors %}
-                                <span class="text-danger">{{ error }}</span>
-                                {% endfor %}
-                            </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            {{ form.telefono.label(class="form-label") }}
+                            {{ form.telefono(class="form-control", placeholder="10 dígitos") }}
+                            {% for error in form.telefono.errors %}
+                            <span class="text-danger">{{ error }}</span>
+                            {% endfor %}
                         </div>
+                        <div class="col-md-6">
+                            {{ form.nss.label(class="form-label") }}
+                            {{ form.nss(class="form-control", placeholder="NSS (opcional)") }}
+                            {% for error in form.nss.errors %}
+                            <span class="text-danger">{{ error }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            {{ form.curp.label(class="form-label") }}
+                            {{ form.curp(class="form-control text-uppercase", id="curp-input", maxlength="18", required=True, placeholder="CURP (18 caracteres)") }}
+                            {% for error in form.curp.errors %}
+                            <span class="text-danger">{{ error }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
                     
                     <div class="row mb-3">
                         <div class="col-md-4">
@@ -149,6 +165,36 @@ document.getElementById('consultar-curp').addEventListener('click', function() {
         });
     } else {
         alert('La CURP debe tener 18 caracteres');
+    }
+});
+
+// Autollenar username y password al ingresar nombre, apellidos y curp
+function generarUsername() {
+    const nombre = document.getElementById('nombre-input').value.trim().split(' ')[0].toUpperCase();
+    const apPat = document.getElementById('apellido-paterno-input').value.trim().charAt(0).toUpperCase();
+    const apMat = document.getElementById('apellido-materno-input').value.trim().charAt(0).toUpperCase();
+    return nombre + apPat + apMat;
+}
+function generarPassword() {
+    const curp = document.getElementById('curp-input').value.trim().toUpperCase();
+    return curp.substring(0, 8);
+}
+document.addEventListener('DOMContentLoaded', function() {
+    const nombre = document.getElementById('nombre-input');
+    const apPat = document.getElementById('apellido-paterno-input');
+    const apMat = document.getElementById('apellido-materno-input');
+    const curp = document.getElementById('curp-input');
+    const username = document.getElementsByName('username')[0];
+    const password = document.getElementsByName('password')[0];
+    if (nombre && apPat && apMat && curp && username && password) {
+        function actualizarCampos() {
+            username.value = generarUsername();
+            password.value = generarPassword();
+        }
+        nombre.addEventListener('input', actualizarCampos);
+        apPat.addEventListener('input', actualizarCampos);
+        apMat.addEventListener('input', actualizarCampos);
+        curp.addEventListener('input', actualizarCampos);
     }
 });
 </script>
