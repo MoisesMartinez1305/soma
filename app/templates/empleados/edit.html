@@ -133,6 +133,23 @@
                         </div>
                     </div>
                     <div class="row mb-3" id="estatus-fechas-row" style="display: none;">
+                        {% if current_user.es_administrador %}
+                        <div class="col-12 mb-2 d-flex align-items-end gap-2" id="periodo-select-row" style="display:none;">
+                            <div class="flex-grow-1">
+                                <label for="periodo-select" class="form-label">Selecciona el periodo a editar</label>
+                                <select class="form-select" id="periodo-select" name="periodo_id">
+                                    <option value="">-- Selecciona un periodo --</option>
+                                    {% set estatus_select = form.estatus.data %}
+                                    {% if estatus_select in ['Vacaciones', 'Inactivo', 'Incapacidad'] %}
+                                        {% for p in empleado.estatus_periodos.filter_by(estatus=estatus_select).order_by('fecha_inicio').all() %}
+                                            <option value="{{ p.id }}">{{ p.fecha_inicio.strftime('%d/%m/%Y') }} - {{ p.fecha_fin.strftime('%d/%m/%Y') if p.fecha_fin else 'Actual' }}</option>
+                                        {% endfor %}
+                                    {% endif %}
+                                </select>
+                            </div>
+                            <button type="button" class="btn btn-danger" id="eliminar-periodo-btn" style="display:none;">Eliminar periodo</button>
+                        </div>
+                        {% endif %}
                         <div class="col-md-6">
                             {{ form.estatus_fecha_inicio.label(class="form-label") }}
                             {{ form.estatus_fecha_inicio(class="form-control", type="date", id="vacaciones-inicio") }}
@@ -154,7 +171,7 @@
                                     <strong>Vacaciones por ley:</strong> {{ empleado.dias_vacaciones_legales() }} días
                                 </span>
                                 <span style="background:#ffebee; color:#c62828; border-radius:6px; padding:4px 10px; border:1px solid #ef9a9a;">
-                                    <strong>Tomados:</strong> {{ empleado.dias_vacaciones_tomados() }} días
+                                    <strong>Tomados:</strong> <span id="vacaciones-tomados">{{ empleado.dias_vacaciones_tomados() }}</span> días
                                 </span>
                                 <span style="background:#e8f5e9; color:#2e7d32; border-radius:6px; padding:4px 10px; border:1px solid #a5d6a7;">
                                     <strong>Disponibles:</strong> <span id="vacaciones-disponibles">{{ empleado.dias_vacaciones_disponibles() }}</span> días
@@ -249,9 +266,19 @@ if (vacacionesDisponibles) {
 }
 
 function calcularDiasVacaciones() {
+    // Solo aplicar la lógica de vacaciones si el estatus es 'Vacaciones'
+    if (estatusSelect.value !== 'Vacaciones') {
+        vacacionesATomar.textContent = '0';
+        if (vacacionesDisponibles) vacacionesDisponibles.textContent = vacacionesDisponibles.dataset.original;
+        if (document.getElementById('vacaciones-tomados')) document.getElementById('vacaciones-tomados').textContent = '0';
+        document.getElementById('submitBtn').disabled = false;
+        if (document.getElementById('flash-vacaciones')) document.getElementById('flash-vacaciones').innerHTML = '';
+        return;
+    }
     if (!vacacionesInicio.value || !vacacionesFin.value) {
         vacacionesATomar.textContent = '0';
         vacacionesDisponibles.textContent = vacacionesDisponibles.dataset.original;
+        document.getElementById('vacaciones-tomados').textContent = '0';
         document.getElementById('submitBtn').disabled = false;
         if (document.getElementById('flash-vacaciones')) document.getElementById('flash-vacaciones').innerHTML = '';
         return;
@@ -261,6 +288,7 @@ function calcularDiasVacaciones() {
     if (fin < inicio) {
         vacacionesATomar.textContent = '0';
         vacacionesDisponibles.textContent = vacacionesDisponibles.dataset.original;
+        document.getElementById('vacaciones-tomados').textContent = '0';
         document.getElementById('submitBtn').disabled = false;
         if (document.getElementById('flash-vacaciones')) document.getElementById('flash-vacaciones').innerHTML = '';
         return;
@@ -269,6 +297,7 @@ function calcularDiasVacaciones() {
     const disponiblesOriginal = parseInt(vacacionesDisponibles.dataset.original);
     const disponiblesActual = Math.max(disponiblesOriginal - diff, 0);
     vacacionesATomar.textContent = diff;
+    document.getElementById('vacaciones-tomados').textContent = diff;
     vacacionesDisponibles.textContent = disponiblesActual;
     // Prevenir tomar más días de los disponibles
     const flashDiv = document.getElementById('flash-vacaciones');
@@ -287,18 +316,50 @@ function calcularDiasVacaciones() {
 
 function toggleFechasEstatus() {
     const value = estatusSelect.value;
-    if (value === 'Vacaciones') {
+    const isAdmin = {{ 'true' if current_user.es_administrador else 'false' }};
+    if (value === 'Vacaciones' || value === 'Inactivo' || value === 'Incapacidad') {
         fechasRow.style.display = 'flex';
-        vacacionesInfo.style.display = 'block';
-    } else if (value === 'Inactivo' || value === 'Incapacitado') {
-        fechasRow.style.display = 'flex';
-        if (vacacionesInfo) vacacionesInfo.style.display = 'none';
+        if (isAdmin && document.getElementById('periodo-select-row')) document.getElementById('periodo-select-row').style.display = 'block';
+        if (value === 'Vacaciones' && vacacionesInfo) vacacionesInfo.style.display = 'block';
+        else if (vacacionesInfo) vacacionesInfo.style.display = 'none';
     } else {
         fechasRow.style.display = 'none';
+        if (isAdmin && document.getElementById('periodo-select-row')) document.getElementById('periodo-select-row').style.display = 'none';
         if (vacacionesInfo) vacacionesInfo.style.display = 'none';
         document.getElementById('{{ form.estatus_fecha_inicio.id }}').value = '';
         document.getElementById('{{ form.estatus_fecha_fin.id }}').value = '';
     }
+}
+
+// Cargar fechas del periodo seleccionado y mostrar botón eliminar
+const eliminarPeriodoBtn = document.getElementById('eliminar-periodo-btn');
+if (document.getElementById('periodo-select')) {
+    document.getElementById('periodo-select').addEventListener('change', function() {
+        const periodos = [
+            {% for p in empleado.estatus_periodos.order_by('fecha_inicio').all() %}
+                {id: {{p.id}}, inicio: '{{p.fecha_inicio}}', fin: '{{p.fecha_fin if p.fecha_fin else ''}}'},
+            {% endfor %}
+        ];
+        const selected = periodos.find(p => p.id == this.value);
+        if (selected) {
+            vacacionesInicio.value = selected.inicio;
+            vacacionesFin.value = selected.fin;
+            if (eliminarPeriodoBtn) eliminarPeriodoBtn.style.display = 'inline-block';
+        } else {
+            vacacionesInicio.value = '';
+            vacacionesFin.value = '';
+            if (eliminarPeriodoBtn) eliminarPeriodoBtn.style.display = 'none';
+        }
+    });
+}
+if (eliminarPeriodoBtn && document.getElementById('periodo-select')) {
+    eliminarPeriodoBtn.addEventListener('click', function() {
+        const periodoId = document.getElementById('periodo-select').value;
+        if (periodoId && confirm('¿Seguro que deseas eliminar este periodo?')) {
+            const url = `/empleados/delete_periodo/{{ empleado.id }}/` + periodoId;
+            window.location.href = url;
+        }
+    });
 }
 estatusSelect.addEventListener('change', toggleFechasEstatus);
 if (vacacionesInicio && vacacionesFin) {

@@ -1,4 +1,6 @@
 
+
+
 from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify
 from flask_login import login_required, current_user
 from app import db
@@ -71,6 +73,19 @@ def create_empleado():
         return redirect(url_for('empleados.list_empleados'))
     return render_template('empleados/create.html', title='Crear Empleado', form=form)
 
+@bp.route('/delete_periodo/<int:empleado_id>/<int:periodo_id>')
+@login_required
+def delete_periodo(empleado_id, periodo_id):
+    if not current_user.es_administrador:
+        flash('No tienes permisos para realizar esta acción', 'danger')
+        return redirect(url_for('empleados.edit_empleado', id=empleado_id))
+    from app.models import EmpleadoEstatusPeriodo
+    periodo = EmpleadoEstatusPeriodo.query.get_or_404(periodo_id)
+    db.session.delete(periodo)
+    db.session.commit()
+    flash('Periodo eliminado correctamente', 'success')
+    return redirect(url_for('empleados.edit_empleado', id=empleado_id))
+
     
 @bp.route('/edit/<int:id>', methods=['GET', 'POST'])
 @login_required
@@ -113,6 +128,7 @@ def edit_empleado(id):
         empleado.username = form.username.data
         empleado.sexo = form.sexo.data
 
+
         # --- Lógica de historial de periodos de estatus ---
         from app.models import EmpleadoEstatusPeriodo
         estatus_nuevo = form.estatus.data
@@ -121,17 +137,31 @@ def edit_empleado(id):
         estatus_actual = empleado.estatus
         empleado.estatus = estatus_nuevo
 
-
-
-        # Si el estatus es especial, registrar nuevo periodo si hay fechas
+        # Si el estatus es especial, actualizar o crear periodo
+        periodo_id = request.form.get('periodo_id')
         if estatus_nuevo in ['Inactivo', 'Vacaciones', 'Incapacidad'] and fecha_inicio:
-            periodo = EmpleadoEstatusPeriodo(
-                empleado_id=empleado.id,
-                estatus=estatus_nuevo,
-                fecha_inicio=fecha_inicio,
-                fecha_fin=fecha_fin
-            )
-            db.session.add(periodo)
+            if periodo_id:
+                periodo = EmpleadoEstatusPeriodo.query.filter_by(id=periodo_id, empleado_id=empleado.id).first()
+                if periodo:
+                    periodo.fecha_inicio = fecha_inicio
+                    periodo.fecha_fin = fecha_fin
+                else:
+                    # Si no se encuentra, crear uno nuevo
+                    periodo = EmpleadoEstatusPeriodo(
+                        empleado_id=empleado.id,
+                        estatus=estatus_nuevo,
+                        fecha_inicio=fecha_inicio,
+                        fecha_fin=fecha_fin
+                    )
+                    db.session.add(periodo)
+            else:
+                periodo = EmpleadoEstatusPeriodo(
+                    empleado_id=empleado.id,
+                    estatus=estatus_nuevo,
+                    fecha_inicio=fecha_inicio,
+                    fecha_fin=fecha_fin
+                )
+                db.session.add(periodo)
 
         # Lógica para cambiar a 'Activo' solo si ya terminó el último periodo especial
         if estatus_nuevo == 'Activo':
