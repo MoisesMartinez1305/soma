@@ -137,15 +137,22 @@ class HerramientaForm(FlaskForm):
             for e in Empleado.query.filter_by(es_supervisor=True, estatus='Activo').all()
         ]
 
+
+# Formulario para un solo contacto de empresa
+from wtforms import FieldList, FormField, EmailField
+class EmpresaContactoForm(FlaskForm):
+    nombre = StringField('Nombre del Contacto')
+    telefono = StringField('Teléfono', render_kw={"placeholder": "Ej: 555-123-4567"})
+    email = EmailField('Correo electrónico', render_kw={"placeholder": "ejemplo@correo.com"})
+
 class EmpresaForm(FlaskForm):
     nombre = StringField('Nombre de la Empresa', validators=[DataRequired()], 
                         render_kw={"placeholder": "Ej: Empresa ABC, S.A. de C.V."})
-    contacto = StringField('Persona de Contacto', 
-                          render_kw={"placeholder": "Nombre del contacto principal"})
     telefono = StringField('Teléfono', 
                           render_kw={"placeholder": "Ej: 555-123-4567"})
     direccion = TextAreaField('Dirección', 
                              render_kw={"placeholder": "Dirección completa de la empresa", "rows": 3})
+    contactos = FieldList(FormField(EmpresaContactoForm), min_entries=1, label='Contactos')
     submit = SubmitField('Guardar Empresa', render_kw={"class": "btn btn-primary"})
 
 class VehiculoForm(FlaskForm):

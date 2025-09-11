@@ -139,13 +139,28 @@ class Empleado(UserMixin, db.Model):
     def __repr__(self):
         return f'<Empleado {self.nombre} {self.apellido_paterno}>'
 
+
+# Nuevo modelo para contactos de empresa
+class EmpresaContacto(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    empresa_id = db.Column(db.Integer, db.ForeignKey('empresa.id'), nullable=False)
+    nombre = db.Column(db.String(100), nullable=False)
+    telefono = db.Column(db.String(20))
+    email = db.Column(db.String(120))
+
+    empresa = db.relationship('Empresa', back_populates='contactos')
+
+    def __repr__(self):
+        return f'<EmpresaContacto {self.nombre}>'
+
 class Empresa(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     nombre = db.Column(db.String(100), nullable=False, unique=True)
     direccion = db.Column(db.Text)
-    contacto = db.Column(db.String(100))
     telefono = db.Column(db.String(20))
-    
+
+    contactos = db.relationship('EmpresaContacto', back_populates='empresa', cascade='all, delete-orphan', lazy='dynamic')
+
     def __repr__(self):
         return f'<Empresa {self.nombre}>'
 

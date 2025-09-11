@@ -26,38 +26,100 @@ def list_empresas():
 @login_required
 @requiere_gerente
 def create_empresa():
+    from app.models import EmpresaContacto
     form = EmpresaForm()
+    # Lógica para agregar contacto
+    if request.method == 'POST':
+        if 'add_contacto' in request.form:
+            form.contactos.append_entry()
+            return render_template('empresas/create.html', title='Crear Empresa', form=form)
+        elif 'remove_contacto' in request.form:
+            idx = int(request.form['remove_contacto'])
+            if len(form.contactos.entries) > 1:
+                form.contactos.entries.pop(idx)
+            return render_template('empresas/create.html', title='Crear Empresa', form=form)
     if form.validate_on_submit():
+        # Validar que todos los contactos tengan nombre
+        error_contacto = False
+        for i, subform in enumerate(form.contactos.entries):
+            if not subform.form.nombre.data or not subform.form.nombre.data.strip():
+                subform.form.nombre.errors.append('El nombre del contacto es obligatorio')
+                error_contacto = True
+        if error_contacto:
+            return render_template('empresas/create.html', title='Crear Empresa', form=form)
         empresa = Empresa(
             nombre=form.nombre.data,
             direccion=form.direccion.data,
-            contacto=form.contacto.data,
             telefono=form.telefono.data
         )
         db.session.add(empresa)
+        db.session.flush()  # Para obtener el id antes de commit
+        # Guardar contactos
+        for subform in form.contactos.entries:
+            contacto = EmpresaContacto(
+                empresa_id=empresa.id,
+                nombre=subform.form.nombre.data,
+                telefono=subform.form.telefono.data,
+                email=subform.form.email.data
+            )
+            db.session.add(contacto)
         db.session.commit()
         flash('Empresa creada exitosamente', 'success')
         return redirect(url_for('empresas.list_empresas'))
-    
     return render_template('empresas/create.html', title='Crear Empresa', form=form)
+
 
 @bp.route('/edit/<int:id>', methods=['GET', 'POST'])
 @login_required
 @requiere_gerente
 def edit_empresa(id):
+    from app.models import EmpresaContacto
     empresa = Empresa.query.get_or_404(id)
-    form = EmpresaForm(obj=empresa)
-    
+    # Prepopulate contactos
+    if request.method == 'GET':
+        form = EmpresaForm(obj=empresa)
+        contactos = empresa.contactos.all()
+        while len(form.contactos) < len(contactos):
+            form.contactos.append_entry()
+        for i, contacto in enumerate(contactos):
+            form.contactos[i].nombre.data = contacto.nombre
+            form.contactos[i].telefono.data = contacto.telefono
+            form.contactos[i].email.data = contacto.email
+    else:
+        form = EmpresaForm()
+        # Lógica para agregar contacto
+        if 'add_contacto' in request.form:
+            form.contactos.append_entry()
+            return render_template('empresas/edit.html', title='Editar Empresa', form=form, empresa=empresa)
+        elif 'remove_contacto' in request.form:
+            idx = int(request.form['remove_contacto'])
+            if len(form.contactos.entries) > 1:
+                form.contactos.entries.pop(idx)
+            return render_template('empresas/edit.html', title='Editar Empresa', form=form, empresa=empresa)
     if form.validate_on_submit():
+        # Validar que todos los contactos tengan nombre
+        error_contacto = False
+        for i, subform in enumerate(form.contactos.entries):
+            if not subform.form.nombre.data or not subform.form.nombre.data.strip():
+                subform.form.nombre.errors.append('El nombre del contacto es obligatorio')
+                error_contacto = True
+        if error_contacto:
+            return render_template('empresas/edit.html', title='Editar Empresa', form=form, empresa=empresa)
         empresa.nombre = form.nombre.data
         empresa.direccion = form.direccion.data
-        empresa.contacto = form.contacto.data
         empresa.telefono = form.telefono.data
-        
+        EmpresaContacto.query.filter_by(empresa_id=empresa.id).delete()
+        for subform in form.contactos.entries:
+            contacto = EmpresaContacto(
+                empresa_id=empresa.id,
+                nombre=subform.form.nombre.data,
+                telefono=subform.form.telefono.data,
+                email=subform.form.email.data
+            )
+            db.session.add(contacto)
         db.session.commit()
         flash('Empresa actualizada exitosamente', 'success')
         return redirect(url_for('empresas.list_empresas'))
-    
     return render_template('empresas/edit.html', title='Editar Empresa', form=form, empresa=empresa)
 
 

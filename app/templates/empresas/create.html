@@ -10,7 +10,17 @@
             <div class="card-body">
                 <form method="POST" action="{{ url_for('empresas.create_empresa') }}">
                     {{ form.hidden_tag() }}
-                    
+                    {% if form.errors %}
+                    <div class="alert alert-danger">
+                        <ul class="mb-0">
+                        {% for field, errors in form.errors.items() %}
+                            {% for error in errors %}
+                                <li><strong>{{ field }}:</strong> {{ error }}</li>
+                            {% endfor %}
+                        {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
                     <div class="row mb-3">
                         <div class="col-md-12">
                             {{ form.nombre.label(class="form-label") }}
@@ -20,36 +30,48 @@
                             {% endfor %}
                         </div>
                     </div>
-                    
                     <div class="row mb-3">
-                        <div class="col-md-6">
-                            {{ form.contacto.label(class="form-label") }}
-                            {{ form.contacto(class="form-control text-uppercase", id="contacto-input", style="text-transform:uppercase;") }}
-                            {% for error in form.contacto.errors %}
-                            <span class="text-danger">{{ error }}</span>
-                            {% endfor %}
-                        </div>
-                        <div class="col-md-6">
-                            {{ form.telefono.label(class="form-label") }}
-                            {{ form.telefono(class="form-control text-uppercase", id="telefono-input", style="text-transform:uppercase;") }}
-{% block scripts %}
-{{ super() }}
-<script>
-    function toUpperCaseInput(e) {
-        e.target.value = e.target.value.toUpperCase();
-    }
-    document.addEventListener('DOMContentLoaded', function() {
-        document.getElementById('nombre-input').addEventListener('input', toUpperCaseInput);
-        document.getElementById('contacto-input').addEventListener('input', toUpperCaseInput);
-        document.getElementById('telefono-input').addEventListener('input', toUpperCaseInput);
-    });
-</script>
-{% endblock %}
-                            {% for error in form.telefono.errors %}
-                            <span class="text-danger">{{ error }}</span>
-                            {% endfor %}
+                        <div class="col-md-12">
+                            <label class="form-label">Contactos</label>
+                            <div id="contactos-list">
+                                {% for subform in form.contactos %}
+                                <div class="card mb-2 p-2 contacto-item">
+                                    {{ subform.csrf_token() if subform.csrf_token is defined }}
+                                    <div class="row g-2 align-items-end">
+                                        <div class="col-md-4">
+                                            {{ subform.nombre.label(class="form-label") }}
+                                            {{ subform.nombre(class="form-control") }}
+                                            {% for error in subform.nombre.errors %}
+                                            <span class="text-danger small">{{ error }}</span>
+                                            {% endfor %}
+                                        </div>
+                                        <div class="col-md-4">
+                                            {{ subform.telefono.label(class="form-label") }}
+                                            {{ subform.telefono(class="form-control") }}
+                                            {% for error in subform.telefono.errors %}
+                                            <span class="text-danger small">{{ error }}</span>
+                                            {% endfor %}
+                                        </div>
+                                        <div class="col-md-3">
+                                            {{ subform.email.label(class="form-label") }}
+                                            {{ subform.email(class="form-control") }}
+                                            {% for error in subform.email.errors %}
+                                            <span class="text-danger small">{{ error }}</span>
+                                            {% endfor %}
+                                        </div>
+                                        <div class="col-md-1 d-flex align-items-center">
+                                            {% if form.contactos|length > 1 and not loop.first %}
+                                            <button type="submit" name="remove_contacto" value="{{ loop.index0 }}" class="btn btn-danger btn-sm" title="Eliminar contacto"><i class="bi bi-trash"></i></button>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <button type="submit" name="add_contacto" value="1" class="btn btn-outline-success btn-sm mt-2" id="add-contacto-btn"><i class="bi bi-person-plus"></i> Agregar contacto</button>
                         </div>
                     </div>
+                    
                     
                     <div class="row mb-3">
                         <div class="col-md-12">
